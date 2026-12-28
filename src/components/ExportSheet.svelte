@@ -1,12 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { planExport } from '../lib/geometry'
+  import { i18n } from '../lib/i18n.svelte'
   import { canEncodeWebp, getLimits, itemSize, renderExport, TRANSPARENT, type Format } from '../lib/image'
   import { store } from '../lib/store.svelte'
   import Icon from './Icon.svelte'
 
   let { onclose }: { onclose: () => void } = $props()
 
+  const t = $derived(i18n.t)
   const webp = canEncodeWebp()
   const formats: { v: Format; label: string }[] = [
     { v: 'png', label: 'PNG' }, { v: 'jpeg', label: 'JPG' }, ...(webp ? [{ v: 'webp' as const, label: 'WebP' }] : []),
@@ -55,7 +57,7 @@
         files = blobs.map((b, i) => new File([b], name + (blobs.length > 1 ? '-' + (i + 1) : '') + '.' + ext, { type: b.type }))
       } catch (e) {
         console.error(e)
-        if (!stop) error = 'Không tạo được ảnh. Thử giảm kích thước xuống.'
+        if (!stop) error = i18n.t.createFailed
       }
     }, 250)
     return () => {
@@ -65,7 +67,7 @@
   })
 
   const human = (n: number) =>
-    n > 1e6 ? (n / 1e6).toLocaleString('vi', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB'
+    n > 1e6 ? (n / 1e6).toLocaleString(i18n.lang, { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB'
 
   async function download() {
     for (const f of files ?? []) {
@@ -84,7 +86,7 @@
     try {
       await navigator.share({ files })
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') error = 'Không chia sẻ được. Bạn thử Tải về nhé.'
+      if ((e as Error).name !== 'AbortError') error = i18n.t.shareFailed
     }
   }
 </script>
@@ -93,13 +95,13 @@
   onpointerdown={(e) => { if (e.target === dialog) onclose() }}>
   <div class="sheet">
     <header>
-      <h2 id="ex-title">Xuất ảnh</h2>
-      <button class="icon" onclick={onclose} aria-label="Đóng"><Icon name="x" /></button>
+      <h2 id="ex-title">{t.export}</h2>
+      <button class="icon" onclick={onclose} aria-label={t.close}><Icon name="x" /></button>
     </header>
 
     <div class="field">
-      <span>Định dạng</span>
-      <div class="seg" role="group" aria-label="Định dạng">
+      <span>{t.format}</span>
+      <div class="seg" role="group" aria-label={t.format}>
         {#each formats as f (f.v)}
           <button class={{ on: format === f.v }} aria-pressed={format === f.v} onclick={() => (format = f.v)}>{f.label}</button>
         {/each}
@@ -107,40 +109,40 @@
     </div>
     {#if format !== 'png'}
       <label class="field">
-        <span>Chất lượng</span>
+        <span>{t.quality}</span>
         <span class="range"><input type="range" min="40" max="100" bind:value={quality} /><output>{quality}%</output></span>
       </label>
     {/if}
     <label class="field">
-      <span>Kích thước</span>
+      <span>{t.size}</span>
       <select bind:value={scale}>
         <option value={1}>100%</option><option value={0.75}>75%</option><option value={0.5}>50%</option><option value={0.25}>25%</option>
       </select>
     </label>
 
     {#if format === 'jpeg' && store.settings.bg === TRANSPARENT}
-      <p class="note">JPG không có nền trong suốt, phần trống sẽ thành màu trắng.</p>
+      <p class="note">{t.jpgNote}</p>
     {/if}
     {#if plan.exceeds}
       <fieldset>
-        <legend>Ảnh quá lớn để xuất nguyên cỡ {format === 'webp' ? 'ở định dạng WebP' : 'trên máy này'}</legend>
-        <label><input type="radio" bind:group={mode} value="shrink" />Thu nhỏ cho vừa một file</label>
-        <label><input type="radio" bind:group={mode} value="split" />Giữ nét, tách thành {splitCount} file</label>
+        <legend>{format === 'webp' ? t.tooLargeWebp : t.tooLargeDevice}</legend>
+        <label><input type="radio" bind:group={mode} value="shrink" />{t.shrink}</label>
+        <label><input type="radio" bind:group={mode} value="split" />{t.split(splitCount)}</label>
       </fieldset>
     {/if}
 
     <p class="sum" aria-live="polite">
       {#if error}<span class="err">{error}</span>
       {:else if files}
-        {plan.layout.w} × {plan.layout.h}{files.length > 1 ? ', ' + files.length + ' file' : ''} · {human(bytes)}
-      {:else}Đang tạo ảnh…{/if}
+        {plan.layout.w} × {plan.layout.h}{files.length > 1 ? ', ' + t.fileCount(files.length) : ''} · {human(bytes)}
+      {:else}{t.creating}{/if}
     </p>
 
     <div class="actions">
       {#if canShare}
-        <button class="secondary" onclick={share}><Icon name="share" size={20} />Chia sẻ</button>
+        <button class="secondary" onclick={share}><Icon name="share" size={20} />{t.share}</button>
       {/if}
-      <button class="primary" onclick={download} disabled={!files}><Icon name="download" size={20} />Tải về</button>
+      <button class="primary" onclick={download} disabled={!files}><Icon name="download" size={20} />{t.download}</button>
     </div>
   </div>
 </dialog>

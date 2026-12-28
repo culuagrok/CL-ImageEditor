@@ -51,7 +51,7 @@ export function makeCanvas(w: number, h: number) {
   canvas.width = Math.max(1, Math.round(w))
   canvas.height = Math.max(1, Math.round(h))
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Không tạo được canvas')
+  if (!ctx) throw new Error('Could not create canvas')
   ctx.imageSmoothingQuality = 'high'
   return { canvas, ctx }
 }
@@ -209,7 +209,7 @@ export async function renderExport(
         }
       }
       const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/' + format, quality))
-      if (!blob) throw new Error('Ảnh quá lớn so với bộ nhớ của máy')
+      if (!blob) throw new Error('Image too large to encode')
       if (cancelled()) return []
       out.push(blob)
     } finally {

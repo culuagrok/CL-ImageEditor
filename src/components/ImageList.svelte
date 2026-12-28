@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { i18n } from '../lib/i18n.svelte'
   import { drawThumb, itemSize, type Item } from '../lib/image'
   import { store } from '../lib/store.svelte'
   import Icon from './Icon.svelte'
 
   let { onedit }: { onedit: (it: Item) => void } = $props()
 
+  const t = $derived(i18n.t)
   const ROW = 68
   let list: HTMLElement
   let drag = $state<{ from: number; to: number; dy: number } | null>(null)
@@ -77,11 +79,11 @@
   {#each store.items as it, i (it.id)}
     {const z = $derived(itemSize(it))}
     <li class={{ held: drag?.from === i }} style:height="{ROW}px" style:transform={drag ? 'translateY(' + shift(i) + 'px)' : null}>
-      <button class="grip" data-grip={it.id} aria-label="Đổi vị trí {it.name}, dùng phím lên xuống"
+      <button class="grip" data-grip={it.id} aria-label={t.reorderItem(it.name)}
         onpointerdown={(e) => startDrag(e, i)} onkeydown={(e) => onkey(e, i)}>
         <Icon name="grip" />
       </button>
-      <button class="open" onclick={() => onedit(it)} aria-label="Cắt {it.name}">
+      <button class="open" onclick={() => onedit(it)} aria-label={t.cropItem(it.name)}>
         <span class="thumb"><canvas {@attach thumb(it)}></canvas></span>
         <span class="info">
           <span class="name">{it.name}</span>
@@ -89,10 +91,10 @@
         </span>
         <span class="tool"><Icon name="crop" /></span>
       </button>
-      <button class="tool" onclick={() => store.rotate(it)} aria-label="Xoay {it.name}" title="Xoay 90°">
+      <button class="tool" onclick={() => store.rotate(it)} aria-label={t.rotateItem(it.name)} title={t.rotate}>
         <Icon name="rotate" />
       </button>
-      <button class="tool del" onclick={() => store.remove(it)} aria-label="Xoá {it.name}" title="Xoá">
+      <button class="tool del" onclick={() => store.remove(it)} aria-label={t.removeItem(it.name)} title={t.remove}>
         <Icon name="x" />
       </button>
     </li>

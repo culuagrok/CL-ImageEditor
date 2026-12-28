@@ -16,5 +16,6 @@ Cấu trúc:
 - src/lib/geometry.ts: tính toán crop, bỏ dải, xoay, xếp ảnh, tách file (thuần, có test)
 - src/lib/image.ts: giải mã, vẽ và xuất ảnh bằng Canvas
 - src/lib/store.svelte.ts, db.ts: danh sách ảnh, lưu tạm vào IndexedDB
+- src/lib/i18n.svelte.ts: chữ giao diện (mặc định English, có Tiếng Việt), thêm ngôn ngữ ở đây
 - src/components/: giao diện
 - public/share-target-sw.js: nhận ảnh từ menu Chia sẻ của Android

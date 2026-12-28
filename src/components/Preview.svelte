@@ -1,9 +1,11 @@
 <script lang="ts">
   import { layout } from '../lib/geometry'
+  import { i18n } from '../lib/i18n.svelte'
   import { drawPreview, itemSize, TRANSPARENT } from '../lib/image'
   import { store } from '../lib/store.svelte'
   import Icon from './Icon.svelte'
 
+  const t = $derived(i18n.t)
   let canvas: HTMLCanvasElement
   let wide = $state(false)
   const size = $derived(layout(store.items.map(itemSize), store.settings))
@@ -18,14 +20,14 @@
   })
 </script>
 
-<section aria-label="Xem trước">
+<section aria-label={t.preview}>
   <div class={['view', { wide, vertical }]}>
     <canvas bind:this={canvas} class={{ checker: store.settings.bg === TRANSPARENT }}></canvas>
   </div>
   <div class="meta">
     <span>{size.w} × {size.h}</span>
     <button onclick={() => (wide = !wide)} aria-pressed={wide}>
-      <Icon name={wide ? 'fitAll' : 'fitWidth'} size={18} />{wide ? 'Xem cả ảnh' : 'Phóng to'}
+      <Icon name={wide ? 'fitAll' : 'fitWidth'} size={18} />{wide ? t.showAll : t.enlarge}
     </button>
   </div>
 </section>

@@ -4,6 +4,7 @@
     clamp, cropToRatio, flip, noEdits, orientedSize, pieces, resizeCrop, rotateCW,
     type Cut, type Edits, type Rect,
   } from '../lib/geometry'
+  import { i18n } from '../lib/i18n.svelte'
   import { decode, drawEdited, drawOriented, uid, type Decoded, type Item } from '../lib/image'
   import { store } from '../lib/store.svelte'
   import Icon from './Icon.svelte'
@@ -11,10 +12,11 @@
   let { item, onclose }: { item: Item; onclose: () => void } = $props()
 
   const PAD = 28
-  const ratios = [
-    { label: 'Tự do', v: null }, { label: '1:1', v: 1 }, { label: '4:3', v: 4 / 3 }, { label: '3:4', v: 3 / 4 },
+  const t = $derived(i18n.t)
+  const ratios = $derived([
+    { label: t.free, v: null }, { label: '1:1', v: 1 }, { label: '4:3', v: 4 / 3 }, { label: '3:4', v: 3 / 4 },
     { label: '16:9', v: 16 / 9 }, { label: '9:16', v: 9 / 16 },
-  ]
+  ])
   const handles = ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se']
 
   let dialog: HTMLDialogElement
@@ -50,7 +52,7 @@
     decode(item.blob).then(
       (d) => (gone ? d.close() : (src = d)),
       () => {
-        store.notify('Không mở được ảnh này')
+        store.notify(i18n.t.cantOpen)
         onclose()
       },
     )
@@ -221,12 +223,12 @@
   const near = (a: number | null, b: number | null) => a === b || (!!a && !!b && Math.abs(a - b) < 0.001)
 </script>
 
-<dialog bind:this={dialog} aria-label="Cắt {item.name}" oncancel={(e) => { e.preventDefault(); onclose() }}>
+<dialog bind:this={dialog} aria-label={t.cropItem(item.name)} oncancel={(e) => { e.preventDefault(); onclose() }}>
   <header>
-    <button class="icon" onclick={onclose} aria-label="Bỏ thay đổi, quay lại"><Icon name="back" /></button>
-    <span class={['size', { bad: empty }]}>{empty ? 'Đã bỏ hết ảnh' : out.w + ' × ' + out.h}</span>
-    <button class="ghost" onclick={reset}>Đặt lại</button>
-    <button class="primary" onclick={done} disabled={empty}><Icon name="check" size={20} />Xong</button>
+    <button class="icon" onclick={onclose} aria-label={t.discard}><Icon name="back" /></button>
+    <span class={['size', { bad: empty }]}>{empty ? t.nothingLeft : out.w + ' × ' + out.h}</span>
+    <button class="ghost" onclick={reset}>{t.reset}</button>
+    <button class="primary" onclick={done} disabled={empty}><Icon name="check" size={20} />{t.done}</button>
   </header>
 
   <div class="stagewrap">
@@ -235,7 +237,7 @@
         <div class="img" style:width="{shown.w * k}px" style:height="{shown.h * k}px">
           <canvas bind:this={canvas}></canvas>
           {#if !src}
-            <p class="wait">Đang mở ảnh…</p>
+            <p class="wait">{t.opening}</p>
           {:else if !result}
             <div class="clip">
               <div class="shade" style:left="{crop.x * k}px" style:top="{crop.y * k}px"
@@ -270,11 +272,11 @@
       </div>
     </div>
     <div class="zoom">
-      <button onclick={() => setZoom(zoom / 1.5)} disabled={zoom <= 1} aria-label="Thu nhỏ"><Icon name="minus" size={18} /></button>
-      <button class="pct" onclick={() => setZoom(1)} title="Vừa khung">{Math.round(k * 100)}%</button>
-      <button onclick={() => setZoom(zoom * 1.5)} disabled={zoom >= 12} aria-label="Phóng to"><Icon name="plus" size={18} /></button>
+      <button onclick={() => setZoom(zoom / 1.5)} disabled={zoom <= 1} aria-label={t.zoomOut}><Icon name="minus" size={18} /></button>
+      <button class="pct" onclick={() => setZoom(1)} title={t.zoomFit}>{Math.round(k * 100)}%</button>
+      <button onclick={() => setZoom(zoom * 1.5)} disabled={zoom >= 12} aria-label={t.zoomIn}><Icon name="plus" size={18} /></button>
       <button class={['eye', { on: result }]} aria-pressed={result} disabled={empty} onclick={() => (result = !result)}>
-        <Icon name="eye" size={18} />Kết quả
+        <Icon name="eye" size={18} />{t.result}
       </button>
     </div>
   </div>
@@ -282,45 +284,45 @@
   <footer>
     <div class="opts">
       {#if tab === 'crop'}
-        <div class="chips" role="group" aria-label="Tỉ lệ khung">
+        <div class="chips" role="group" aria-label={t.ratio}>
           {#each ratios as r (r.label)}
             <button class={['chip', { on: near(ratio, r.v) }]} aria-pressed={near(ratio, r.v)} onclick={() => { result = false; setRatio(r.v) }}>{r.label}</button>
           {/each}
         </div>
         <div class="nums">
-          {#each [['x', 'Trái'], ['y', 'Trên'], ['w', 'Rộng'], ['h', 'Cao']] as const as [key, label] (key)}
+          {#each [['x', t.left], ['y', t.top], ['w', t.width], ['h', t.height]] as const as [key, label] (key)}
             <label>{label}<input type="number" inputmode="numeric" min="0" value={crop[key]}
               onchange={(e) => { setCropField(key, e.currentTarget.valueAsNumber); e.currentTarget.value = String(crop[key]) }} /></label>
           {/each}
         </div>
       {:else}
         <div class="chips">
-          <button class="chip" onclick={() => addCut('row')}><Icon name="plus" size={16} />Dải ngang</button>
-          <button class="chip" onclick={() => addCut('col')}><Icon name="plus" size={16} />Dải dọc</button>
+          <button class="chip" onclick={() => addCut('row')}><Icon name="plus" size={16} />{t.addRow}</button>
+          <button class="chip" onclick={() => addCut('col')}><Icon name="plus" size={16} />{t.addColumn}</button>
           {#if cut}
-            <button class="chip" onclick={() => removeCut(cut.id)}><Icon name="trash" size={16} />Xoá dải</button>
+            <button class="chip" onclick={() => removeCut(cut.id)}><Icon name="trash" size={16} />{t.deleteCut}</button>
           {/if}
         </div>
         {#if cut}
           <div class="nums two">
-            <label>Từ<input type="number" inputmode="numeric" min="0" value={cut.start}
+            <label>{t.from}<input type="number" inputmode="numeric" min="0" value={cut.start}
               onchange={(e) => { setCut(cut, Math.min(e.currentTarget.valueAsNumber, cut.end - 1), cut.end); e.currentTarget.value = String(cut.start) }} /></label>
-            <label>Đến<input type="number" inputmode="numeric" min="1" value={cut.end}
+            <label>{t.to}<input type="number" inputmode="numeric" min="1" value={cut.end}
               onchange={(e) => { setCut(cut, cut.start, e.currentTarget.valueAsNumber); e.currentTarget.value = String(cut.end) }} /></label>
           </div>
         {:else}
-          <p class="hint">Thêm một dải để bỏ phần giữa ảnh, hai phần còn lại sẽ tự nối liền.</p>
+          <p class="hint">{t.cutHint}</p>
         {/if}
       {/if}
     </div>
     <div class="tools">
-      <div class="seg" role="group" aria-label="Công cụ">
-        <button class={{ on: tab === 'crop' }} aria-pressed={tab === 'crop'} onclick={() => (tab = 'crop')}><Icon name="crop" size={18} />Cắt khung</button>
-        <button class={{ on: tab === 'cut' }} aria-pressed={tab === 'cut'} onclick={() => (tab = 'cut')}><Icon name="cut" size={18} />Bỏ dải</button>
+      <div class="seg" role="group" aria-label={t.tools}>
+        <button class={{ on: tab === 'crop' }} aria-pressed={tab === 'crop'} onclick={() => (tab = 'crop')}><Icon name="crop" size={18} />{t.crop}</button>
+        <button class={{ on: tab === 'cut' }} aria-pressed={tab === 'cut'} onclick={() => (tab = 'cut')}><Icon name="cut" size={18} />{t.cutOut}</button>
       </div>
-      <button class="icon" onclick={turn} aria-label="Xoay 90°" title="Xoay 90°"><Icon name="rotate" /></button>
-      <button class="icon" onclick={() => (edits = flip($state.snapshot(edits), item, 'h'))} aria-label="Lật ngang" title="Lật ngang"><Icon name="flipH" /></button>
-      <button class="icon" onclick={() => (edits = flip($state.snapshot(edits), item, 'v'))} aria-label="Lật dọc" title="Lật dọc"><Icon name="flipV" /></button>
+      <button class="icon" onclick={turn} aria-label={t.rotate} title={t.rotate}><Icon name="rotate" /></button>
+      <button class="icon" onclick={() => (edits = flip($state.snapshot(edits), item, 'h'))} aria-label={t.flipH} title={t.flipH}><Icon name="flipH" /></button>
+      <button class="icon" onclick={() => (edits = flip($state.snapshot(edits), item, 'v'))} aria-label={t.flipV} title={t.flipV}><Icon name="flipV" /></button>
     </div>
   </footer>
 </dialog>

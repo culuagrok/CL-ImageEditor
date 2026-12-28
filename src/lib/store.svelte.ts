@@ -1,5 +1,6 @@
 import * as db from './db'
 import { noEdits, rotateCW } from './geometry'
+import { i18n } from './i18n.svelte'
 import { makePreview, uid, type Item, type Settings } from './image'
 
 const SETTINGS_KEY = 'cl-image-settings'
@@ -39,7 +40,7 @@ class Store {
   add(files: File[]) {
     const images = files.filter((f) => f.type.startsWith('image/') || /\.(heic|heif|avif)$/i.test(f.name))
     if (!images.length) {
-      if (files.length) this.notify('Tệp vừa chọn không phải là ảnh')
+      if (files.length) this.notify(i18n.t.notImage)
       return
     }
     this.loading = { done: this.loading?.done ?? 0, total: (this.loading?.total ?? 0) + images.length }
@@ -49,14 +50,14 @@ class Store {
       for (const f of images) {
         try {
           const info = await makePreview(f)
-          this.items.push({ id: uid(), name: f.name || 'Ảnh dán', blob: f, edits: noEdits(), ...info })
+          this.items.push({ id: uid(), name: f.name || i18n.t.pastedName, blob: f, edits: noEdits(), ...info })
         } catch {
           failed.push(f.name)
         }
         if (this.loading) this.loading.done++
       }
       if (this.loading && this.loading.done >= this.loading.total) this.loading = null
-      if (failed.length) this.notify('Trình duyệt không đọc được: ' + failed.join(', '))
+      if (failed.length) this.notify(i18n.t.unreadable(failed.join(', ')))
     })
   }
 
@@ -82,7 +83,7 @@ class Store {
       this.#saving = this.#saving
         .then(() => db.save(meta, blobs))
         .catch(() => {
-          if (!this.#saveFailed) this.notify('Không lưu tạm được, đóng tab sẽ mất danh sách ảnh')
+          if (!this.#saveFailed) this.notify(i18n.t.saveFailed)
           this.#saveFailed = true
         })
     }, 400)
@@ -98,9 +99,9 @@ class Store {
   sort() {
     this.#sortedAsc = !this.#sortedAsc
     const dir = this.#sortedAsc ? 1 : -1
-    const cmp = new Intl.Collator('vi', { numeric: true }).compare
+    const cmp = new Intl.Collator(i18n.lang, { numeric: true }).compare
     this.items = [...this.items].sort((a, b) => dir * cmp(a.name, b.name))
-    this.notify(this.#sortedAsc ? 'Đã xếp A → Z' : 'Đã xếp Z → A')
+    this.notify(this.#sortedAsc ? i18n.t.sortedAsc : i18n.t.sortedDesc)
   }
 
   rotate(it: Item) {
@@ -110,7 +111,7 @@ class Store {
   remove(it: Item) {
     const at = this.items.findIndex((x) => x.id === it.id)
     this.items = this.items.filter((x) => x.id !== it.id)
-    this.notify('Đã xoá ' + it.name, 'Hoàn tác', () => {
+    this.notify(i18n.t.removed(it.name), i18n.t.undo, () => {
       const next = [...this.items]
       next.splice(at, 0, it)
       this.items = next
@@ -120,7 +121,7 @@ class Store {
   clear() {
     const before = this.items
     this.items = []
-    this.notify('Đã xoá ' + before.length + ' ảnh', 'Hoàn tác', () => (this.items = [...before, ...this.items]))
+    this.notify(i18n.t.removedCount(before.length), i18n.t.undo, () => (this.items = [...before, ...this.items]))
   }
 }
 
