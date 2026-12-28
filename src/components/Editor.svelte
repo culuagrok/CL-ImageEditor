@@ -1,12 +1,13 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
   import {
-    clamp, cropToRatio, flip, noEdits, orientedSize, pieces, resizeCrop, rotateCW,
-    type Cut, type Edits, type Rect,
+    applyTemplate, clamp, cropToRatio, flip, noEdits, orientedSize, pieces, resizeCrop, rotateCW,
+    type Cut, type Edits, type Rect, type Template,
   } from '../lib/geometry'
   import { i18n } from '../lib/i18n.svelte'
   import { decode, drawEdited, drawOriented, uid, type Decoded, type Item } from '../lib/image'
   import { store } from '../lib/store.svelte'
+  import { templates } from '../lib/templates.svelte'
   import Icon from './Icon.svelte'
 
   let { item, start = 'crop', onclose }: { item: Item; start?: 'crop' | 'row' | 'col'; onclose: () => void } = $props()
@@ -26,10 +27,12 @@
   // svelte-ignore state_referenced_locally
   let edits = $state<Edits>($state.snapshot(item.edits))
   // svelte-ignore state_referenced_locally
-  let tab = $state<'crop' | 'cut'>(start === 'crop' ? 'crop' : 'cut')
+  let tab = $state<'crop' | 'cut' | 'tpl'>(start === 'crop' ? 'crop' : 'cut')
   let ratio = $state<number | null>(null)
   let picked = $state<string | null>(null)
   let result = $state(false)
+  let naming = $state<string | null>(null)
+  let misfit = $state(false)
   let zoom = $state(1)
   let sw = $state(0)
   let sh = $state(0)
@@ -40,6 +43,7 @@
   const isFull = $derived(crop.w === size.w && crop.h === size.h)
   const out = $derived(pieces(item, edits))
   const empty = $derived(!out.w || !out.h)
+  const touched = $derived(!isFull || edits.cuts.length > 0 || edits.orient.r > 0 || edits.orient.f)
   const cut = $derived(edits.cuts.find((c) => c.id === picked) ?? null)
 
   /** Cỡ ảnh đang hiện trên màn hình; k = số px màn hình cho mỗi px ảnh. */
@@ -219,18 +223,50 @@
     result = false
   }
 
-  function done() {
-    if (empty) return
+  function finalEdits() {
     const e = $state.snapshot(edits)
     if (isFull) e.crop = null
-    item.edits = e
+    return e
+  }
+
+  function done() {
+    if (empty) return
+    item.edits = finalEdits()
     onclose()
   }
+
+  function show(next: typeof tab) {
+    tab = next
+    naming = null
+    misfit = false
+    if (next !== 'tpl') result = false
+  }
+
+  function useTemplate(tpl: Template) {
+    const next = applyTemplate($state.snapshot(tpl), item)
+    misfit = !next
+    if (!next) return
+    edits = next
+    ratio = null
+    picked = null
+    result = true
+  }
+
+  /** Lưu mẫu cũng là xong ảnh này, khỏi phải bấm thêm. */
+  function saveTemplate(e: SubmitEvent) {
+    e.preventDefault()
+    const name = naming?.trim()
+    if (!name || empty) return
+    templates.save(name, item, finalEdits())
+    done()
+  }
+
+  const focusAll = (el: HTMLInputElement) => el.select()
 
   const near = (a: number | null, b: number | null) => a === b || (!!a && !!b && Math.abs(a - b) < 0.001)
 </script>
 
-<dialog bind:this={dialog} aria-label={t.cropItem(item.name)} oncancel={(e) => { e.preventDefault(); onclose() }}>
+<dialog bind:this={dialog} aria-label={t.cropItem(item.name)} oncancel={(e) => { e.preventDefault(); if (naming !== null) naming = null; else onclose() }}>
   <header>
     <button class="icon" onclick={onclose} aria-label={t.discard}><Icon name="back" /></button>
     <span class={['size', { bad: empty }]}>{empty ? t.nothingLeft : out.w + ' × ' + out.h}</span>
@@ -302,6 +338,25 @@
               onchange={(e) => { setCropField(key, e.currentTarget.valueAsNumber); e.currentTarget.value = String(crop[key]) }} /></label>
           {/each}
         </div>
+      {:else if tab === 'tpl'}
+        {#if naming !== null}
+          <form class="name" onsubmit={saveTemplate}>
+            <input type="text" bind:value={naming} aria-label={t.templateName} maxlength="40" autocomplete="off" {@attach focusAll} />
+            <button class="chip on" disabled={!naming.trim()}>{t.save}</button>
+            <button type="button" class="icon" onclick={() => (naming = null)} aria-label={t.close}><Icon name="x" /></button>
+          </form>
+        {:else}
+          <div class="chips">
+            {#if touched && !empty}
+              <button class="chip" onclick={() => (naming = templates.suggestName())}><Icon name="plus" size={16} />{t.saveTemplate}</button>
+            {/if}
+            {#each templates.list as tpl (tpl.id)}
+              <button class="chip" onclick={() => useTemplate(tpl)}><Icon name="template" size={16} />{tpl.name}</button>
+            {/each}
+          </div>
+          {#if misfit}<p class="hint bad">{t.templateMisfit}</p>
+          {:else if !touched}<p class="hint">{t.templateHint}</p>{/if}
+        {/if}
       {:else}
         <div class="chips">
           <button class="chip" onclick={() => addCut('row')}><Icon name="plus" size={16} />{t.addRow}</button>
@@ -324,8 +379,9 @@
     </div>
     <div class="tools">
       <div class="seg" role="group" aria-label={t.tools}>
-        <button class={{ on: tab === 'crop' }} aria-pressed={tab === 'crop'} onclick={() => (tab = 'crop')}><Icon name="crop" size={18} />{t.crop}</button>
-        <button class={{ on: tab === 'cut' }} aria-pressed={tab === 'cut'} onclick={() => (tab = 'cut')}><Icon name="cut" size={18} />{t.cutOut}</button>
+        <button class={{ on: tab === 'crop' }} aria-pressed={tab === 'crop'} onclick={() => show('crop')}><Icon name="crop" size={18} />{t.crop}</button>
+        <button class={{ on: tab === 'cut' }} aria-pressed={tab === 'cut'} onclick={() => show('cut')}><Icon name="cut" size={18} />{t.cutOut}</button>
+        <button class={{ on: tab === 'tpl' }} aria-pressed={tab === 'tpl'} onclick={() => show('tpl')}><Icon name="template" size={18} />{t.templates}</button>
       </div>
       <button class="icon" onclick={turn} aria-label={t.rotate} title={t.rotate}><Icon name="rotate" /></button>
       <button class="icon" onclick={() => (edits = flip($state.snapshot(edits), item, 'h'))} aria-label={t.flipH} title={t.flipH}><Icon name="flipH" /></button>
@@ -402,16 +458,21 @@
   .nums.two { grid-template-columns: repeat(2, 1fr); max-width: 300px; }
   .nums label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
   .nums input { width: 100%; min-width: 0; }
+  .name { display: flex; gap: 8px; align-items: center; }
+  .name input { flex: 1; min-width: 0; max-width: 320px; }
+  .hint.bad { color: var(--accent-text); }
   .hint { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
   .tools { display: flex; align-items: center; gap: 2px; }
-  .tools .seg { flex: 1; max-width: 340px; margin-right: auto; }
+  .tools .seg { flex: 1; max-width: 380px; margin-right: auto; }
   @media (min-width: 900px) {
     footer { grid-template-columns: auto 1fr; align-items: center; }
-    .tools { order: -1; gap: 6px; } .tools .seg { width: 280px; }
+    .tools { order: -1; gap: 6px; } .tools .seg { width: 370px; }
     .opts { min-height: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 20px; }
   }
   @media (max-width: 420px) {
     .nums label { display: grid; gap: 2px; }
     .opts { min-height: 104px; }
+    .tools .seg button { padding: 0 5px; font-size: 14px; }
+    .tools .seg :global(svg) { display: none; }
   }
 </style>

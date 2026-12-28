@@ -11,7 +11,7 @@ export default defineConfig({
     svelte(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       workbox: {
         // Nhận ảnh từ menu Chia sẻ của Android (xem public/share-target-sw.js)
         importScripts: ['share-target-sw.js'],

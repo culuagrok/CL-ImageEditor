@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  cropToRatio, fits, flip, keep, layout, noEdits, pieces, planExport, resizeCrop, rotateCW, toSource,
+  applyTemplate, cropToRatio, fits, flip, keep, layout, noEdits, pieces, planExport, resizeCrop, rotateCW, toSource,
   type Edits,
 } from './geometry'
 
@@ -53,6 +53,29 @@ describe('bỏ dải', () => {
   it('tính kích thước cùng với crop', () => {
     expect(pieces(src, edited())).toMatchObject({ w: 50, h: 80 })
     expect(pieces(src, noEdits())).toMatchObject({ w: 100, h: 200 })
+  })
+})
+
+describe('mẫu', () => {
+  const tpl = {
+    w: 1080, h: 2400,
+    edits: {
+      orient: { r: 0, f: false }, crop: { x: 0, y: 130, w: 1080, h: 1600 },
+      cuts: [{ id: 'a', axis: 'row' as const, start: 905, end: 1130 }],
+    },
+  }
+  it('cùng cỡ thì giữ nguyên', () => {
+    expect(applyTemplate(tpl, { w: 1080, h: 2400 })).toEqual(tpl.edits)
+  })
+  it('co giãn theo bề rộng', () => {
+    expect(applyTemplate(tpl, { w: 540, h: 1200 })).toMatchObject({ crop: { x: 0, y: 65, w: 540, h: 800 }, cuts: [{ start: 453, end: 565 }] })
+  })
+  it('khung chạm đáy thì vẫn chạm đáy ở ảnh dài hơn', () => {
+    const t = { ...tpl, edits: { ...tpl.edits, crop: { x: 0, y: 130, w: 1080, h: 2270 } } }
+    expect(applyTemplate(t, { w: 1080, h: 3000 })!.crop).toEqual({ x: 0, y: 130, w: 1080, h: 2870 })
+  })
+  it('ảnh quá ngắn thì báo không hợp', () => {
+    expect(applyTemplate(tpl, { w: 1080, h: 100 })).toBeNull()
   })
 })
 

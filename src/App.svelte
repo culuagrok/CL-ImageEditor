@@ -8,6 +8,7 @@
   import SettingsBar from './components/SettingsBar.svelte'
   import { canShareImages, quickFiles, shareFiles } from './lib/export'
   import { i18n, languages } from './lib/i18n.svelte'
+  import TemplateBar from './components/TemplateBar.svelte'
   import type { Item } from './lib/image'
   import { store } from './lib/store.svelte'
 
@@ -110,7 +111,7 @@
 
 <div class={['app', { has: store.items.length }]}>
   <header>
-    <img src="{import.meta.env.BASE_URL}favicon.svg" alt="" width="30" height="30" />
+    <img src="{import.meta.env.BASE_URL}favicon.png" alt="" width="30" height="30" />
     <h1>CL Image Editor</h1>
     <label class="lang" title={t.language}>
       <span class="sr">{t.language}</span>
@@ -127,7 +128,10 @@
   {#if store.items.length}
     <div class="preview"><Preview /></div>
     <div class="side">
-      <SettingsBar onquick={(how) => edit(store.items[0], how)} />
+      <div>
+        <SettingsBar onquick={(how) => edit(store.items[0], how)} />
+        <TemplateBar />
+      </div>
       <ImageList onedit={(it) => edit(it)} />
       <div class="actions">
         <button class="secondary cam" onclick={() => camera.click()} aria-label={t.takePhoto}><Icon name="camera" /></button>
@@ -184,7 +188,8 @@
   .lang select { min-height: 36px; padding: 0 4px; font-size: 14px; background: none; }
   .lang option { background: var(--panel); }
   .preview { display: grid; min-height: 0; }
-  .side { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; min-width: 0; border-top: 1px solid var(--line); }
+  .side > div { min-width: 0; }
+  .side { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; min-width: 0; border-top: 1px solid var(--line); }
   .actions { display: flex; gap: 8px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
   .actions button { flex: 1 1 auto; padding: 0 10px; }
   .actions .cam { flex: none; width: 52px; padding: 0; }

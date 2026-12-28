@@ -83,6 +83,29 @@ export function keep(start: number, end: number, cuts: Range[]): Range[] {
   return out
 }
 
+export interface Template { id: string; name: string; w: number; h: number; edits: Edits }
+
+/**
+ * Đem chỉnh sửa của ảnh mẫu sang ảnh khác. Co giãn theo bề rộng và tính từ mép trên,
+ * vì ảnh chụp màn hình thường chỉ khác nhau chiều cao. Trả null nếu không còn gì để giữ.
+ */
+export function applyTemplate(tpl: Pick<Template, 'w' | 'h' | 'edits'>, src: Size): Edits | null {
+  const from = orientedSize(tpl, tpl.edits.orient)
+  const to = orientedSize(src, tpl.edits.orient)
+  const k = to.w / from.w
+  const map = (v: number, a: number, b: number) => (v >= a ? b : Math.min(b, Math.round(v * k)))
+  const mx = (v: number) => map(v, from.w, to.w)
+  const my = (v: number) => map(v, from.h, to.h)
+  const c = tpl.edits.crop
+  const crop = c && { x: mx(c.x), y: my(c.y), w: mx(c.x + c.w) - mx(c.x), h: my(c.y + c.h) - my(c.y) }
+  const cuts = tpl.edits.cuts
+    .map((q) => (q.axis === 'row' ? { ...q, start: my(q.start), end: my(q.end) } : { ...q, start: mx(q.start), end: mx(q.end) }))
+    .filter((q) => q.end > q.start)
+  const out: Edits = { orient: { ...tpl.edits.orient }, crop, cuts }
+  const p = pieces(src, out)
+  return p.w > 0 && p.h > 0 ? out : null
+}
+
 const total = (rs: Range[]) => rs.reduce((n, r) => n + r.end - r.start, 0)
 
 export interface Pieces extends Size { cols: Range[]; rows: Range[] }

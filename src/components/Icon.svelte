@@ -7,6 +7,8 @@
     crop: 'M7 2v15h15M2 7h15v15',
     cut: 'M4 3v4h16V3M4 21v-4h16v4M2 12h3M8 12h3M14 12h3M20 12h2',
     cutCol: 'M3 4h4v16H3M21 4h-4v16h4M12 2v3M12 8v3M12 14v3M12 20v2',
+    template: 'M7 3h10v18l-5-4-5 4z',
+    pencil: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
     rotate: 'M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7',
     flipH: 'M12 3v18M9 7v10H3zM15 7v10h6z',
     flipV: 'M3 12h18M7 9h10V3zM7 15h10v6z',
