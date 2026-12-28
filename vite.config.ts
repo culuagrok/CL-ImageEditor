@@ -2,7 +2,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// Thư mục con trên GitHub Pages. Chuyển sang tên miền riêng thì đổi thành '/'.
+// Subfolder on GitHub Pages. Change to '/' when moving to a custom domain.
 const base = '/CL-ImageEditor/'
 
 export default defineConfig({
@@ -13,7 +13,7 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       workbox: {
-        // Nhận ảnh từ menu Chia sẻ của Android (xem public/share-target-sw.js)
+        // Receives images from the Android share menu (see public/share-target-sw.js)
         importScripts: ['share-target-sw.js'],
       },
       manifest: {

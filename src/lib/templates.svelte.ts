@@ -28,7 +28,7 @@ class Templates {
     return i18n.t.template + ' ' + n
   }
 
-  /** Chỉ lưu toạ độ và tên, không lưu ảnh. Trùng tên thì ghi đè. */
+  /** Stores only coordinates and a name, never the image. Reusing a name overwrites it. */
   save(name: string, item: Item, edits: Edits) {
     const old = this.list.find((x) => x.name === name)
     const next: Template = { id: old?.id ?? uid(), name, w: item.w, h: item.h, edits }
@@ -43,7 +43,7 @@ class Templates {
     store.notify(i18n.t.removed(tpl.name), i18n.t.undo, () => this.#set(before))
   }
 
-  /** Áp cho mọi ảnh trong danh sách. */
+  /** Applies to every image in the list. */
   applyAll(tpl: Template) {
     const before = new Map<string, Edits>()
     const t = $state.snapshot(tpl)

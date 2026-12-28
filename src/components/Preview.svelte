@@ -12,7 +12,7 @@
   const vertical = $derived(store.settings.direction === 'v')
 
   $effect(() => {
-    // Đọc hết phần phụ thuộc ngay, còn vẽ thì gộp theo khung hình.
+    // Read every dependency now, but batch the drawing per frame.
     const items = store.items.map((it) => ({ ...it, edits: $state.snapshot(it.edits) }))
     const settings = $state.snapshot(store.settings)
     const raf = requestAnimationFrame(() => drawPreview(canvas, items, settings))

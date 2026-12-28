@@ -1,4 +1,4 @@
-// Thêm ngôn ngữ: chép khối en, dịch, rồi thêm vào messages và languages. TypeScript báo nếu thiếu câu nào.
+// To add a language: copy the en block, translate it, then add it to messages and languages. TypeScript reports missing strings.
 
 const en = {
   title: 'Combine and crop images',
@@ -243,7 +243,7 @@ class I18n {
   lang = $state<Lang>(languages.find((l) => l.code === saved)?.code ?? 'en')
   t: Messages = $derived(messages[this.lang])
 
-  /** Gọi trong $effect: nhớ lựa chọn và cập nhật tiêu đề trang. */
+  /** Call inside $effect: remembers the choice and updates the page title. */
   apply() {
     localStorage.setItem(KEY, this.lang)
     document.documentElement.lang = this.lang

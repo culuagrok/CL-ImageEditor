@@ -1,4 +1,4 @@
-// Lưu ảnh đang làm dở để lỡ đóng tab vẫn mở lại được.
+// Keeps work in progress so it survives closing the tab.
 import type { Edits } from './geometry'
 
 export interface SavedItem { id: string; name: string; edits: Edits }

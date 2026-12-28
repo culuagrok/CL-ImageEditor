@@ -29,7 +29,7 @@
     if (new URLSearchParams(location.search).has('shared')) await takeShared()
   })
 
-  /** Lấy ảnh mà service worker đã cất khi người dùng chia sẻ từ app khác. */
+  /** Picks up images the service worker parked when the user shared them from another app. */
   async function takeShared() {
     history.replaceState(null, '', import.meta.env.BASE_URL)
     if (!('caches' in window)) return
@@ -204,7 +204,7 @@
   .toast { background: #f3f1ee; color: #222; border-radius: 10px; padding: 0 16px; min-height: 44px; display: flex; align-items: center; gap: 8px; max-width: 100%; box-shadow: 0 4px 20px #0008; pointer-events: auto; font-size: 15px; }
   .toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .toast button { color: #a92a1d; font-weight: 650; min-height: 44px; padding: 0 8px; margin-right: -8px; white-space: nowrap; }
-  /* Điện thoại đã có ảnh: chỉ giữ logo để đủ chỗ cho các nút. */
+  /* Phones with images loaded: keep only the logo so the buttons fit. */
   @media (max-width: 480px) {
     .has h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .has .lang { margin-left: auto; }

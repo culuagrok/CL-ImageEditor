@@ -19,7 +19,7 @@ interface Toast { text: string; action?: string; run?: () => void }
 class Store {
   items = $state<Item[]>([])
   settings = $state<Settings>(loadSettings())
-  /** Tiến độ đọc ảnh, null khi rảnh. */
+  /** Image reading progress, null when idle. */
   loading = $state<{ done: number; total: number } | null>(null)
   toast = $state<Toast | null>(null)
   ready = $state(false)
@@ -44,7 +44,7 @@ class Store {
       return
     }
     this.loading = { done: this.loading?.done ?? 0, total: (this.loading?.total ?? 0) + images.length }
-    // Đọc lần lượt để không tốn bộ nhớ khi chọn nhiều ảnh lớn.
+    // Read one at a time to save memory when many large images are picked.
     this.#queue = this.#queue.then(async () => {
       const failed: string[] = []
       for (const f of images) {
@@ -66,13 +66,13 @@ class Store {
       for (const s of await db.load()) {
         try {
           this.items.push({ ...s, ...(await makePreview(s.blob)) })
-        } catch { /* ảnh hỏng thì bỏ qua */ }
+        } catch { /* skip broken images */ }
       }
-    } catch { /* chế độ ẩn danh có thể chặn IndexedDB */ }
+    } catch { /* private mode may block IndexedDB */ }
     this.ready = true
   }
 
-  /** Gọi trong $effect: đọc các trường cần lưu rồi ghi sau một nhịp. */
+  /** Call inside $effect: reads the fields to save, then writes after a short delay. */
   persist() {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings))
     const meta = this.items.map((it) => ({ id: it.id, name: it.name, edits: $state.snapshot(it.edits) }))

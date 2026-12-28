@@ -46,7 +46,7 @@
   const touched = $derived(!isFull || edits.cuts.length > 0 || edits.orient.r > 0 || edits.orient.f)
   const cut = $derived(edits.cuts.find((c) => c.id === picked) ?? null)
 
-  /** Cỡ ảnh đang hiện trên màn hình; k = số px màn hình cho mỗi px ảnh. */
+  /** Size of the image being shown; k = screen px per image px. */
   const shown = $derived(result && !empty ? { w: out.w, h: out.h } : size)
   const fitK = $derived(Math.max(0.001, Math.min((sw - PAD * 2) / shown.w, (sh - PAD * 2) / shown.h, 4)))
   const k = $derived(fitK * zoom)
@@ -59,7 +59,7 @@
         if (gone) return d.close()
         src = d
         await tick()
-        // Mở từ nút cắt nhanh thì đặt sẵn một dải để kéo ngay.
+        // Opened from a quick cut button: add a strip that is ready to drag.
         if (start !== 'crop') addCut(start)
       },
       () => {
@@ -83,7 +83,7 @@
       ctx.imageSmoothingQuality = 'high'
       drawEdited(ctx, src.src, src, item, $state.snapshot(edits), { x: 0, y: 0, w: canvas.width, h: canvas.height })
     } else {
-      // Chỉ phụ thuộc hướng xoay, nên kéo khung không phải vẽ lại ảnh.
+      // Depends on orientation only, so dragging the frame does not redraw the image.
       drawOriented(canvas, src, { orient: { r: edits.orient.r, f: edits.orient.f }, crop: null, cuts: [] })
     }
   })
@@ -99,7 +99,7 @@
     stage.scrollTop = ry * stage.scrollHeight - sh / 2
   }
 
-  /** Kéo bằng chuột/ngón tay, tự cuộn khi chạm mép vùng xem. */
+  /** Mouse or touch drag that auto-scrolls near the edges of the viewport. */
   function drag(e: PointerEvent, move: (dx: number, dy: number) => void) {
     if (e.button || !stage) return
     e.preventDefault()
@@ -175,7 +175,7 @@
   function addCut(axis: Cut['axis']) {
     if (!stage || !canvas) return
     result = false
-    // Đặt dải vào giữa phần đang nhìn thấy, nằm trong khung cắt.
+    // Place the strip in the middle of the visible area, inside the crop frame.
     const v = stage.getBoundingClientRect()
     const c = canvas.getBoundingClientRect()
     const [lo, hi] = axis === 'row'
@@ -252,7 +252,7 @@
     result = true
   }
 
-  /** Lưu mẫu cũng là xong ảnh này, khỏi phải bấm thêm. */
+  /** Saving a template also finishes this image, which saves a tap. */
   function saveTemplate(e: SubmitEvent) {
     e.preventDefault()
     const name = naming?.trim()
@@ -293,7 +293,7 @@
                 style:width={row ? '100%' : (c.end - c.start) * k + 'px'}
                 style:height={row ? (c.end - c.start) * k + 'px' : '100%'}>
                 {#if tab === 'cut'}
-                  <!-- Bàn phím dùng ô nhập số bên dưới -->
+                  <!-- Keyboard users have the number fields below -->
                   <div class="body" role="presentation" onpointerdown={(e) => dragCut(e, c, 'body')}></div>
                   <div class="edge start" role="presentation" onpointerdown={(e) => dragCut(e, c, 'start')}></div>
                   <div class="edge end" role="presentation" onpointerdown={(e) => dragCut(e, c, 'end')}></div>
@@ -408,7 +408,7 @@
   .frame { position: absolute; outline: 2px solid #fff; cursor: move; touch-action: none;
     background: linear-gradient(#fff5, #fff5) 33.33% 0 / 1px 100% no-repeat, linear-gradient(#fff5, #fff5) 66.67% 0 / 1px 100% no-repeat,
       linear-gradient(#fff5, #fff5) 0 33.33% / 100% 1px no-repeat, linear-gradient(#fff5, #fff5) 0 66.67% / 100% 1px no-repeat; }
-  /* Khung phủ hết ảnh thì không có gì để dời, nhường thao tác vuốt cho việc cuộn. */
+  /* A full-size frame cannot be moved, so let swipes scroll instead. */
   .frame.full { pointer-events: none; }
   .h { position: absolute; touch-action: none; pointer-events: auto; }
   .n, .s { left: 0; right: 0; height: 28px; cursor: ns-resize; }
@@ -431,7 +431,7 @@
   .edge::before { content: ''; position: absolute; background: var(--accent-2); }
   .edge::after { content: ''; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: var(--accent-2); border: 2px solid #fff; }
   .cut:not(.on) .edge::after { display: none; }
-  /* Vùng chạm nằm phía ngoài dải, để dải mỏng vẫn kéo được từng cạnh. */
+  /* Touch areas sit outside the strip so each edge of a thin strip can still be dragged. */
   .row .edge { left: 0; right: 0; height: 32px; cursor: ns-resize; }
   .row .start { top: -26px; } .row .end { bottom: -26px; }
   .row .edge::before { left: 0; right: 0; height: 2px; }

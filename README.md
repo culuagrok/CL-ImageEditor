@@ -1,28 +1,64 @@
+<p align="center"><img src="public/icon-192.png" alt="" width="96" height="96"></p>
+
 # CL Image Editor
 
-App web (PWA) ghép và cắt ảnh. Ảnh được xử lý ngay trên trình duyệt, không có backend.
+Combine, crop and cut out parts of images, right in your browser. Images are processed on your device and never uploaded.
 
-Dùng thử: https://culuagrok.github.io/CL-ImageEditor/
+**Try it: https://culuagrok.github.io/CL-ImageEditor/**
 
-Lệnh:
+| Original | Editing | Result |
+| --- | --- | --- |
+| <img src="docs/sample-original.png" alt="Sample transfer receipt" width="240"> | <img src="docs/screenshot-editor.png" alt="Editor with the status bar, the sender and the footer marked for removal" width="240"> | <img src="docs/sample-result.png" alt="The same receipt without the removed parts" width="240"> |
 
-    npm install
-    npm run dev       # chạy thử
-    npm test          # test phần hình học
-    npm run check     # kiểm tra kiểu
-    npm run build     # tạo bản phát hành trong dist/
-    npm run preview   # chạy bản phát hành (có service worker, dùng được offline)
+The receipt is made up: the bank, names, account numbers and amount are all fictional.
 
-Cấu trúc:
+## Features
 
-- src/lib/geometry.ts: tính toán crop, bỏ dải, xoay, xếp ảnh, tách file (thuần, có test)
-- src/lib/image.ts: giải mã, vẽ và xuất ảnh bằng Canvas
-- src/lib/store.svelte.ts, db.ts: danh sách ảnh, lưu tạm vào IndexedDB
-- src/lib/i18n.svelte.ts: chữ giao diện (mặc định English, có Tiếng Việt), thêm ngôn ngữ ở đây
-- src/lib/templates.svelte.ts: mẫu cắt đã lưu (localStorage)
-- src/components/: giao diện
-- public/share-target-sw.js: nhận ảnh từ menu Chia sẻ của Android
+- **Combine** images vertically or horizontally, with gap, background color and size matching.
+- **Crop** freely, by aspect ratio or by exact pixels. Rotate and flip.
+- **Cut out** rows or columns from the middle of an image. The remaining parts are joined.
+- **Templates**: save a crop with its cut-outs and apply it to similar screenshots with one tap.
+- **Export or share** as PNG, JPG or WebP. Images too large for the device can be shrunk or split into several files.
+- **Installable** and works offline. On Android, images can be shared straight into the app.
+- English and Vietnamese interface.
 
-Mỗi lần push lên main, GitHub Actions tự chạy test, build và deploy lên GitHub Pages.
+## Hiding details in a screenshot
 
-Giấy phép: [MIT](LICENSE)
+1. Add a screenshot and tap **Crop** to remove the status bar and the footer.
+2. In **Cut out**, tap **Cut row** and drag the strip over the part to hide.
+3. In **Templates**, tap **Save as template**.
+4. Next time, add a screenshot, tap the template and then **Share**.
+
+Templates use fixed positions and do not read the image. Check the result before sharing, because longer text can push content down. Templates are stored in the browser on each device.
+
+<img src="docs/screenshot-main.png" alt="Main screen with a saved template" width="240">
+
+## Development
+
+```sh
+npm install
+npm run dev       # development server
+npm test          # geometry tests
+npm run check     # type checking
+npm run build     # production build in dist/
+npm run preview   # serve the build, including the service worker
+```
+
+Built with Svelte 5, TypeScript, Vite and the Canvas API. There is no backend.
+
+| Path | Purpose |
+| --- | --- |
+| `src/lib/geometry.ts` | Crop, cut, rotate, layout and split calculations |
+| `src/lib/image.ts` | Decoding, drawing and encoding with Canvas |
+| `src/lib/export.ts` | Creating and sharing files |
+| `src/lib/store.svelte.ts`, `src/lib/db.ts` | Image list, kept in IndexedDB |
+| `src/lib/templates.svelte.ts` | Saved templates, kept in localStorage |
+| `src/lib/i18n.svelte.ts` | Interface text; add languages here |
+| `src/components/` | Interface |
+| `public/share-target-sw.js` | Receives images from the Android share menu |
+
+Every push to `main` runs the tests, builds the app and deploys it to GitHub Pages.
+
+## License
+
+[MIT](LICENSE)

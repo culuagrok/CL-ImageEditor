@@ -1,9 +1,9 @@
-// Hình học thuần, không đụng DOM. Toạ độ crop/cut tính theo pixel của ảnh ĐÃ xoay/lật.
+// Pure geometry, no DOM. Crop and cut coordinates are pixels of the image AFTER rotating and flipping.
 
 export interface Rect { x: number; y: number; w: number; h: number }
-/** Lật ngang trước (f), rồi xoay r × 90° theo chiều kim đồng hồ. */
+/** Flip horizontally first (f), then rotate r × 90° clockwise. */
 export interface Orient { r: number; f: boolean }
-/** Dải bị bỏ đi. row: dải nằm ngang (khoảng y), col: dải dọc (khoảng x). */
+/** A strip to remove. row: horizontal strip (y range), col: vertical strip (x range). */
 export interface Cut { id: string; axis: 'row' | 'col'; start: number; end: number }
 export interface Edits { orient: Orient; crop: Rect | null; cuts: Cut[] }
 export interface Range { start: number; end: number }
@@ -27,7 +27,7 @@ function rotateRect(r: Rect, size: Size): Rect {
   return { x: size.h - r.y - r.h, y: r.x, w: r.h, h: r.w }
 }
 
-/** Đổi vùng trên ảnh đã xoay/lật về vùng tương ứng trên ảnh gốc. */
+/** Maps a rect on the oriented image back to the source image. */
 export function toSource(rect: Rect, o: Orient, src: Size): Rect {
   let size = orientedSize(src, o)
   let out = rect
@@ -51,7 +51,7 @@ export function rotateCW(e: Edits, src: Size): Edits {
   }
 }
 
-/** Lật ảnh đang nhìn thấy: h = trái/phải, v = trên/dưới. */
+/** Flips the image as seen: h = left/right, v = top/bottom. */
 export function flip(e: Edits, src: Size, dir: 'h' | 'v'): Edits {
   const size = orientedSize(src, e.orient)
   const { r, f } = e.orient
@@ -69,7 +69,7 @@ export function flip(e: Edits, src: Size, dir: 'h' | 'v'): Edits {
   }
 }
 
-/** Phần còn lại của [start, end] sau khi bỏ các dải. */
+/** What is left of [start, end] after removing the cuts. */
 export function keep(start: number, end: number, cuts: Range[]): Range[] {
   const out: Range[] = []
   let pos = start
@@ -86,8 +86,8 @@ export function keep(start: number, end: number, cuts: Range[]): Range[] {
 export interface Template { id: string; name: string; w: number; h: number; edits: Edits }
 
 /**
- * Đem chỉnh sửa của ảnh mẫu sang ảnh khác. Co giãn theo bề rộng và tính từ mép trên,
- * vì ảnh chụp màn hình thường chỉ khác nhau chiều cao. Trả null nếu không còn gì để giữ.
+ * Carries the edits of a template over to another image. Scales by width and measures from the top,
+ * because screenshots usually differ in height only. Returns null if nothing would be left.
  */
 export function applyTemplate(tpl: Pick<Template, 'w' | 'h' | 'edits'>, src: Size): Edits | null {
   const from = orientedSize(tpl, tpl.edits.orient)
@@ -110,7 +110,7 @@ const total = (rs: Range[]) => rs.reduce((n, r) => n + r.end - r.start, 0)
 
 export interface Pieces extends Size { cols: Range[]; rows: Range[] }
 
-/** Các mảnh ảnh được giữ lại và kích thước sau chỉnh sửa. */
+/** The parts that are kept, and the size after editing. */
 export function pieces(src: Size, e: Edits): Pieces {
   const size = orientedSize(src, e.orient)
   const c = e.crop ?? { x: 0, y: 0, ...size }
@@ -119,7 +119,7 @@ export function pieces(src: Size, e: Edits): Pieces {
   return { cols, rows, w: total(cols), h: total(rows) }
 }
 
-/** Xếp các ảnh liền nhau; mọi cạnh là số nguyên để không hở đường nối. */
+/** Lays images out side by side. Every edge is an integer so there are no seams. */
 export function layout(sizes: Size[], s: LayoutSettings, scale = 1): Layout {
   if (!sizes.length) return { w: 0, h: 0, rects: [] }
   const vertical = s.direction === 'v'
@@ -147,7 +147,7 @@ export const fits = (z: Size, l: Limits) => z.w <= l.maxDim && z.h <= l.maxDim &
 
 export interface ExportPlan { layout: Layout; parts: Range[]; scale: number; exceeds: boolean }
 
-/** Quyết định xuất một file, thu nhỏ, hay tách nhiều file khi vượt giới hạn canvas. */
+/** Decides whether to export one file, shrink, or split when the canvas limits are exceeded. */
 export function planExport(
   sizes: Size[], s: LayoutSettings, scale: number, limits: Limits, mode: 'shrink' | 'split',
 ): ExportPlan {
@@ -175,7 +175,7 @@ export function planExport(
   const parts: Range[] = []
   let start = 0
   while (end - start > maxLen) {
-    // Ưu tiên ngắt giữa hai ảnh; ảnh nào tự nó đã quá dài thì mới phải cắt ngang ảnh.
+    // Prefer breaking between images; only slice through an image that is too long by itself.
     const last = ranges.findLastIndex((r) => r.end > start && r.end <= start + maxLen)
     if (last >= 0) {
       parts.push({ start, end: ranges[last].end })
@@ -189,7 +189,7 @@ export function planExport(
   return { layout: full, parts, scale, exceeds: true }
 }
 
-/** Khung crop lớn nhất đúng tỉ lệ, giữ gần tâm cũ nhất có thể. */
+/** Largest crop with the given ratio, as close to the old center as possible. */
 export function cropToRatio(from: Rect, size: Size, ratio: number): Rect {
   const w = Math.max(1, Math.round(Math.min(size.w, size.h * ratio)))
   const h = Math.max(1, Math.round(Math.min(size.h, size.w / ratio)))
@@ -200,7 +200,7 @@ export function cropToRatio(from: Rect, size: Size, ratio: number): Rect {
   }
 }
 
-/** Kéo một tay nắm (n, s, e, w, ne, ...) của khung crop. */
+/** Drags one handle (n, s, e, w, ne, ...) of the crop frame. */
 export function resizeCrop(
   s: Rect, handle: string, dx: number, dy: number, size: Size, ratio: number | null, min = 16,
 ): Rect {

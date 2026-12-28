@@ -18,7 +18,7 @@
 
 <div class="bar">
   {#if store.items.length === 1}
-    <!-- Một ảnh thì không có gì để ghép, dành chỗ cho các nút cắt -->
+    <!-- With one image there is nothing to combine, so show the cut buttons -->
     <div class="quick" role="group" aria-label={t.quickTools}>
       <button onclick={() => onquick('crop')}><Icon name="crop" size={18} />{t.crop}</button>
       <button onclick={() => onquick('row')}><Icon name="cut" size={18} />{t.quickRow}</button>

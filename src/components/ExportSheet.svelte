@@ -32,8 +32,8 @@
 
   onMount(() => dialog.showModal())
 
-  // Tạo sẵn file mỗi khi đổi tuỳ chọn: biết dung lượng thật, và khi bấm Chia sẻ
-  // thì file đã có ngay (iOS từ chối chia sẻ nếu phải chờ lâu sau cú chạm).
+  // Build the files whenever an option changes: the real size is known, and they are
+  // ready when Share is tapped (iOS refuses to share if the tap was too long ago).
   $effect(() => {
     const [p, f, q] = [plan, format, quality]
     const settings = $state.snapshot(store.settings)
@@ -68,7 +68,7 @@
       a.download = f.name
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 60_000)
-      await new Promise((ok) => setTimeout(ok, 300)) // trình duyệt bỏ bớt file nếu tải dồn dập
+      await new Promise((ok) => setTimeout(ok, 300)) // browsers drop files when downloads fire too fast
     }
   }
 

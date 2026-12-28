@@ -1,7 +1,7 @@
-// Được nạp vào service worker qua workbox.importScripts.
-// Android gửi ảnh bằng POST; cất tạm vào Cache rồi mở app để app tự lấy ra.
+// Loaded into the service worker through workbox.importScripts.
+// Android sends images with a POST. Park them in Cache, then open the app to pick them up.
 self.addEventListener('fetch', (event) => {
-  const scope = self.registration.scope // có dấu / ở cuối
+  const scope = self.registration.scope // ends with a slash
   if (event.request.method !== 'POST' || event.request.url !== scope + 'share-target') return
   event.respondWith(
     (async () => {

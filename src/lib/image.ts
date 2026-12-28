@@ -7,11 +7,11 @@ export interface Item {
   id: string
   name: string
   blob: Blob
-  /** Kích thước ảnh gốc. */
+  /** Source image size. */
   w: number
   h: number
   edits: Edits
-  /** Bản thu nhỏ để xem trước; ảnh gốc chỉ giải mã khi chỉnh hoặc xuất. */
+  /** Downscaled copy for previews; the source is only decoded for editing and export. */
   preview: HTMLCanvasElement
 }
 
@@ -20,7 +20,7 @@ export type Format = 'png' | 'jpeg' | 'webp'
 
 export const TRANSPARENT = 'transparent'
 
-/** crypto.randomUUID chỉ có trên HTTPS, nên không dùng để còn mở thử qua mạng LAN. */
+/** crypto.randomUUID needs HTTPS; avoiding it keeps testing over a LAN possible. */
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
 const PREVIEW_AREA = 1_500_000
 
@@ -31,7 +31,7 @@ export async function decode(blob: Blob): Promise<Decoded> {
     const b = await createImageBitmap(blob)
     return { src: b, w: b.width, h: b.height, close: () => b.close() }
   } catch {
-    // SVG và vài định dạng chỉ giải mã được qua thẻ img.
+    // SVG and a few other formats only decode through an img element.
     const url = URL.createObjectURL(blob)
     const img = new Image()
     img.src = url
@@ -66,8 +66,8 @@ export async function makePreview(blob: Blob) {
 }
 
 /**
- * Vẽ ảnh đã chỉnh sửa vào khung dest (toạ độ nguyên).
- * drawn là kích thước thật của src, có thể nhỏ hơn ảnh gốc full.
+ * Draws the edited image into dest (integer coordinates).
+ * drawn is the real size of src, which may be smaller than the full source image.
  */
 export function drawEdited(
   ctx: CanvasRenderingContext2D, src: CanvasImageSource, drawn: Size, full: Size, e: Edits, dest: Rect,
@@ -119,7 +119,7 @@ export const itemSize = (it: Item): Size => {
 
 const sizeOf = (c: HTMLCanvasElement): Size => ({ w: c.width, h: c.height })
 
-/** Vẽ một ảnh sau chỉnh sửa, thu cho vừa ô max × max. */
+/** Draws one edited image, scaled down to fit max × max. */
 export function drawThumb(canvas: HTMLCanvasElement, it: Item, max: number) {
   const z = itemSize(it)
   const k = Math.min(1, max / Math.max(z.w, z.h))
@@ -144,7 +144,7 @@ export function drawPreview(canvas: HTMLCanvasElement, items: Item[], s: Setting
   items.forEach((it, i) => drawEdited(ctx, it.preview, sizeOf(it.preview), it, it.edits, l.rects[i]))
 }
 
-/** Ảnh nguyên khung đã xoay/lật, làm nền cho màn hình chỉnh sửa. */
+/** The whole image, rotated and flipped, as the backdrop of the editor. */
 export function drawOriented(canvas: HTMLCanvasElement, d: Decoded, e: Edits) {
   const z = orientedSize(d, e.orient)
   const k = Math.min(1, Math.sqrt(8_000_000 / (z.w * z.h)))
@@ -164,14 +164,14 @@ let cachedArea = 0
 function maxArea() {
   if (cachedArea) return cachedArea
   if (isIOS()) {
-    // iOS cũ giới hạn 4096 × 4096; vẽ thử vượt mức một chút để biết máy thuộc loại nào.
+    // Older iOS stops at 4096 × 4096; draw slightly past that to find out which kind this is.
     cachedArea = 16_777_216
     try {
       const { canvas, ctx } = makeCanvas(4097, 4097)
       ctx.fillRect(4096, 4096, 1, 1)
       if (ctx.getImageData(4096, 4096, 1, 1).data[3]) cachedArea = 67_108_864
       canvas.width = canvas.height = 1
-    } catch { /* giữ mức thấp */ }
+    } catch { /* keep the low limit */ }
   } else {
     cachedArea = matchMedia('(pointer: coarse)').matches ? 100_000_000 : 268_435_456
   }
@@ -213,7 +213,7 @@ export async function renderExport(
       if (cancelled()) return []
       out.push(blob)
     } finally {
-      canvas.width = canvas.height = 1 // trả bộ nhớ ngay, Safari giữ canvas rất lâu
+      canvas.width = canvas.height = 1 // free memory now, Safari holds on to canvases
     }
   }
   return out

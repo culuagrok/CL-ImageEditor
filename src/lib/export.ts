@@ -26,7 +26,7 @@ export async function makeFiles(
   return blobs.map((b, i) => new File([b], name + (blobs.length > 1 ? '-' + (i + 1) : '') + '.' + ext, { type: b.type }))
 }
 
-/** Một file cỡ gốc theo định dạng dùng lần trước, tự thu nhỏ nếu máy không xuất nổi. */
+/** One full-size file in the last used format, shrunk if the device cannot handle it. */
 export async function quickFiles(items: Item[], s: Settings) {
   const format = savedFormat()
   const plan = planExport(items.map(itemSize), s, 1, getLimits(format), 'shrink')
@@ -36,7 +36,7 @@ export async function quickFiles(items: Item[], s: Settings) {
 export const canShareImages = () =>
   !!navigator.canShare?.({ files: [new File(['x'], 'x.png', { type: 'image/png' })] })
 
-/** expired: trình duyệt đòi một cú chạm mới vì tạo ảnh quá lâu. */
+/** expired: the browser wants a fresh tap because creating the image took too long. */
 export async function shareFiles(files: File[]): Promise<'ok' | 'expired' | 'failed'> {
   try {
     await navigator.share({ files })
