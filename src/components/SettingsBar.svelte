@@ -2,6 +2,9 @@
   import { i18n } from '../lib/i18n.svelte'
   import { TRANSPARENT } from '../lib/image'
   import { store } from '../lib/store.svelte'
+  import Icon from './Icon.svelte'
+
+  let { onquick }: { onquick: (start: 'crop' | 'row' | 'col') => void } = $props()
 
   const s = $derived(store.settings)
   const t = $derived(i18n.t)
@@ -14,6 +17,15 @@
 </script>
 
 <div class="bar">
+  {#if store.items.length === 1}
+    <!-- Một ảnh thì không có gì để ghép, dành chỗ cho các nút cắt -->
+    <div class="quick" role="group" aria-label={t.quickTools}>
+      <button onclick={() => onquick('crop')}><Icon name="crop" size={18} />{t.crop}</button>
+      <button onclick={() => onquick('row')}><Icon name="cut" size={18} />{t.quickRow}</button>
+      <button onclick={() => onquick('col')}><Icon name="cutCol" size={18} />{t.quickColumn}</button>
+    </div>
+    <span class="bglabel">{t.background}</span>
+  {:else}
   <div class="seg" role="group" aria-label={t.direction}>
     <button class={{ on: s.direction === 'v' }} aria-pressed={s.direction === 'v'} onclick={() => (s.direction = 'v')}>{t.vertical}</button>
     <button class={{ on: s.direction === 'h' }} aria-pressed={s.direction === 'h'} onclick={() => (s.direction = 'h')}>{t.horizontal}</button>
@@ -31,6 +43,7 @@
     <input type="range" min="0" max="120" step="2" bind:value={s.gap} />
     <output>{s.gap}px</output>
   </label>
+  {/if}
   <div class="colors" role="group" aria-label={t.background}>
     {#each swatches as w (w.v)}
       <button class={['sw', { on: s.bg === w.v, clear: w.v === TRANSPARENT }]} style:background-color={w.v}
@@ -46,6 +59,9 @@
   .bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; padding: 10px 14px; align-items: center; border-bottom: 1px solid var(--line); background: var(--panel); }
   .seg button { padding: 0 6px; }
   select { width: 100%; font-size: 14px; padding: 0 4px; }
+  .quick { grid-column: 1 / -1; display: flex; gap: 8px; }
+  .quick button { flex: 1 1 auto; min-height: 44px; padding: 0 6px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; background: var(--panel-2); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .bglabel { font-size: 14px; }
   .gap { display: flex; align-items: center; gap: 8px; font-size: 14px; min-width: 0; }
   .gap input { flex: 1; min-width: 0; }
   output { min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }

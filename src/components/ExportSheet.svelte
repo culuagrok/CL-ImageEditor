@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { DEFAULT_QUALITY, makeFiles, rememberFormat, savedFormat, shareFiles } from '../lib/export'
   import { planExport } from '../lib/geometry'
   import { i18n } from '../lib/i18n.svelte'
-  import { canEncodeWebp, getLimits, itemSize, renderExport, TRANSPARENT, type Format } from '../lib/image'
+  import { canEncodeWebp, getLimits, itemSize, TRANSPARENT, type Format } from '../lib/image'
   import { store } from '../lib/store.svelte'
   import Icon from './Icon.svelte'
 
@@ -13,11 +14,10 @@
   const formats: { v: Format; label: string }[] = [
     { v: 'png', label: 'PNG' }, { v: 'jpeg', label: 'JPG' }, ...(webp ? [{ v: 'webp' as const, label: 'WebP' }] : []),
   ]
-  const saved = localStorage.getItem('cl-image-format') as Format | null
 
   let dialog: HTMLDialogElement
-  let format = $state<Format>(formats.some((f) => f.v === saved) ? saved! : 'jpeg')
-  let quality = $state(92)
+  let format = $state<Format>(savedFormat())
+  let quality = $state(DEFAULT_QUALITY)
   let scale = $state(1)
   let mode = $state<'shrink' | 'split'>('shrink')
   let files = $state.raw<File[] | null>(null)
@@ -32,29 +32,20 @@
 
   onMount(() => dialog.showModal())
 
-  const stamp = () => {
-    const d = new Date()
-    const p = (n: number) => String(n).padStart(2, '0')
-    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds())
-  }
-
   // Tạo sẵn file mỗi khi đổi tuỳ chọn: biết dung lượng thật, và khi bấm Chia sẻ
   // thì file đã có ngay (iOS từ chối chia sẻ nếu phải chờ lâu sau cú chạm).
   $effect(() => {
-    const [p, f, q] = [plan, format, quality / 100]
+    const [p, f, q] = [plan, format, quality]
     const settings = $state.snapshot(store.settings)
     const items = store.items.map((it) => ({ ...it, edits: $state.snapshot(it.edits) }))
-    localStorage.setItem('cl-image-format', f)
+    rememberFormat(f)
     let stop = false
     files = null
     error = ''
     const timer = setTimeout(async () => {
       try {
-        const blobs = await renderExport(items, settings, p, f, q, () => stop)
-        if (stop) return
-        const name = 'cl-image-' + stamp()
-        const ext = f === 'jpeg' ? 'jpg' : f
-        files = blobs.map((b, i) => new File([b], name + (blobs.length > 1 ? '-' + (i + 1) : '') + '.' + ext, { type: b.type }))
+        const made = await makeFiles(items, settings, p, f, q, () => stop)
+        if (!stop) files = made
       } catch (e) {
         console.error(e)
         if (!stop) error = i18n.t.createFailed
@@ -82,12 +73,7 @@
   }
 
   async function share() {
-    if (!files) return
-    try {
-      await navigator.share({ files })
-    } catch (e) {
-      if ((e as Error).name !== 'AbortError') error = i18n.t.shareFailed
-    }
+    if (files && (await shareFiles(files)) !== 'ok') error = i18n.t.shareFailed
   }
 </script>
 

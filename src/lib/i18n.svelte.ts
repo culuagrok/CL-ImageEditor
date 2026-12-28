@@ -45,6 +45,9 @@ const en = {
   fitShortest: 'Match shortest',
   fitNone: 'Original sizes',
   gap: 'Gap',
+  quickTools: 'Quick tools',
+  quickRow: 'Cut row',
+  quickColumn: 'Cut column',
   background: 'Background color',
   bgWhite: 'White background',
   bgBlack: 'Black background',
@@ -95,6 +98,8 @@ const en = {
   createFailed: 'Couldn’t create the image. Try a smaller size.',
   share: 'Share',
   shareFailed: 'Couldn’t share. Try Download instead.',
+  shareReady: 'Image ready',
+  shrunk: (w: number, h: number) => 'Image was shrunk to ' + w + ' × ' + h + ' to fit this device',
   download: 'Download',
 }
 
@@ -145,6 +150,9 @@ const vi: Messages = {
   fitShortest: 'Bằng ảnh thấp nhất',
   fitNone: 'Giữ cỡ gốc',
   gap: 'Cách',
+  quickTools: 'Cắt nhanh',
+  quickRow: 'Bỏ dải ngang',
+  quickColumn: 'Bỏ dải dọc',
   background: 'Màu nền',
   bgWhite: 'Nền trắng',
   bgBlack: 'Nền đen',
@@ -195,6 +203,8 @@ const vi: Messages = {
   createFailed: 'Không tạo được ảnh. Thử giảm kích thước xuống.',
   share: 'Chia sẻ',
   shareFailed: 'Không chia sẻ được. Bạn thử Tải về nhé.',
+  shareReady: 'Ảnh đã sẵn sàng',
+  shrunk: (w, h) => 'Ảnh đã thu nhỏ còn ' + w + ' × ' + h + ' cho vừa máy này',
   download: 'Tải về',
 }
 

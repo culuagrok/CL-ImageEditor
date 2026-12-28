@@ -34,7 +34,7 @@ class Store {
   notify(text: string, action?: string, run?: () => void) {
     clearTimeout(this.#toastTimer)
     this.toast = { text, action, run }
-    this.#toastTimer = window.setTimeout(() => (this.toast = null), action ? 7000 : 4000)
+    this.#toastTimer = window.setTimeout(() => (this.toast = null), action ? 10_000 : 4000)
   }
 
   add(files: File[]) {

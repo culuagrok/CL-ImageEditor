@@ -9,7 +9,7 @@
   import { store } from '../lib/store.svelte'
   import Icon from './Icon.svelte'
 
-  let { item, onclose }: { item: Item; onclose: () => void } = $props()
+  let { item, start = 'crop', onclose }: { item: Item; start?: 'crop' | 'row' | 'col'; onclose: () => void } = $props()
 
   const PAD = 28
   const t = $derived(i18n.t)
@@ -25,7 +25,8 @@
   let src = $state.raw<Decoded | null>(null)
   // svelte-ignore state_referenced_locally
   let edits = $state<Edits>($state.snapshot(item.edits))
-  let tab = $state<'crop' | 'cut'>('crop')
+  // svelte-ignore state_referenced_locally
+  let tab = $state<'crop' | 'cut'>(start === 'crop' ? 'crop' : 'cut')
   let ratio = $state<number | null>(null)
   let picked = $state<string | null>(null)
   let result = $state(false)
@@ -50,7 +51,13 @@
     dialog.showModal()
     let gone = false
     decode(item.blob).then(
-      (d) => (gone ? d.close() : (src = d)),
+      async (d) => {
+        if (gone) return d.close()
+        src = d
+        await tick()
+        // Mở từ nút cắt nhanh thì đặt sẵn một dải để kéo ngay.
+        if (start !== 'crop') addCut(start)
+      },
       () => {
         store.notify(i18n.t.cantOpen)
         onclose()

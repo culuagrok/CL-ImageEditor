@@ -6,6 +6,7 @@
   import ImageList from './components/ImageList.svelte'
   import Preview from './components/Preview.svelte'
   import SettingsBar from './components/SettingsBar.svelte'
+  import { canShareImages, quickFiles, shareFiles } from './lib/export'
   import { i18n, languages } from './lib/i18n.svelte'
   import type { Item } from './lib/image'
   import { store } from './lib/store.svelte'
@@ -15,6 +16,7 @@
   let picker: HTMLInputElement
   let camera: HTMLInputElement
   let editing = $state<Item | null>(null)
+  let start = $state<'crop' | 'row' | 'col'>('crop')
   let exporting = $state(false)
   let dropping = $state(false)
 
@@ -44,9 +46,39 @@
     store.add(files)
   }
 
+  function edit(it: Item, how: typeof start = 'crop') {
+    start = how
+    editing = it
+  }
+
   function pick(e: Event & { currentTarget: HTMLInputElement }) {
     store.add([...(e.currentTarget.files ?? [])])
     e.currentTarget.value = ''
+  }
+
+  const shareable = canShareImages()
+  let sharing = $state(false)
+
+  async function sendOut(files: File[]) {
+    const r = await shareFiles(files)
+    if (r === 'expired') store.notify(t.shareReady, t.share, () => void sendOut(files))
+    else if (r === 'failed') store.notify(t.shareFailed)
+  }
+
+  async function quickShare() {
+    sharing = true
+    try {
+      const items = store.items.map((it) => ({ ...it, edits: $state.snapshot(it.edits) }))
+      const { files, plan } = await quickFiles(items, $state.snapshot(store.settings))
+      sharing = false
+      if (plan.exceeds) store.notify(t.shrunk(plan.layout.w, plan.layout.h))
+      await sendOut(files)
+    } catch (e) {
+      console.error(e)
+      store.notify(t.createFailed)
+    } finally {
+      sharing = false
+    }
   }
 
   const busy = $derived(!!editing || exporting)
@@ -95,12 +127,15 @@
   {#if store.items.length}
     <div class="preview"><Preview /></div>
     <div class="side">
-      <SettingsBar />
-      <ImageList onedit={(it) => (editing = it)} />
+      <SettingsBar onquick={(how) => edit(store.items[0], how)} />
+      <ImageList onedit={(it) => edit(it)} />
       <div class="actions">
         <button class="secondary cam" onclick={() => camera.click()} aria-label={t.takePhoto}><Icon name="camera" /></button>
-        <button class="secondary" onclick={() => picker.click()}><Icon name="plus" size={20} />{t.addImages}</button>
+        <button class="secondary add" onclick={() => picker.click()} aria-label={t.addImages}><Icon name="plus" size={20} /><span>{t.addImages}</span></button>
         <button class="primary" onclick={() => (exporting = true)} disabled={!!store.loading}><Icon name="download" size={20} />{t.export}</button>
+        {#if shareable}
+          <button class="primary" onclick={quickShare} disabled={!!store.loading || sharing}><Icon name="share" size={20} />{t.share}</button>
+        {/if}
       </div>
     </div>
   {:else if store.ready}
@@ -118,7 +153,7 @@
 </div>
 
 {#if editing}
-  <Editor item={editing} onclose={() => (editing = null)} />
+  <Editor item={editing} {start} onclose={() => (editing = null)} />
 {/if}
 {#if exporting && store.items.length}
   <ExportSheet onclose={() => (exporting = false)} />
@@ -131,6 +166,7 @@
   {#if store.loading}
     <div class="toast">{t.reading(store.loading.done, store.loading.total)}</div>
   {/if}
+  {#if sharing}<div class="toast">{t.creating}</div>{/if}
   {#if store.toast}
     {const toast = $derived(store.toast)}
     <div class="toast">
@@ -149,8 +185,8 @@
   .lang option { background: var(--panel); }
   .preview { display: grid; min-height: 0; }
   .side { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; min-width: 0; border-top: 1px solid var(--line); }
-  .actions { display: flex; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
-  .actions button { flex: 1; }
+  .actions { display: flex; gap: 8px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
+  .actions button { flex: 1 1 auto; padding: 0 10px; }
   .actions .cam { flex: none; width: 52px; padding: 0; }
   main { display: grid; align-content: center; justify-items: center; text-align: center; padding: 24px; gap: 10px; }
   main h2 { margin: 8px 0 0; font-size: 28px; letter-spacing: -0.01em; }
@@ -167,6 +203,10 @@
   @media (max-width: 480px) {
     .has h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .has .lang { margin-left: auto; }
+  }
+  @media (max-width: 899px) {
+    .actions .add { flex: none; width: 52px; padding: 0; }
+    .add span { display: none; }
   }
   @media (pointer: fine) { .cam { display: none; } }
   @media (pointer: coarse) { .tip { display: none; } }
