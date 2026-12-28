@@ -28,7 +28,7 @@
 
   /** Lấy ảnh mà service worker đã cất khi người dùng chia sẻ từ app khác. */
   async function takeShared() {
-    history.replaceState(null, '', '/')
+    history.replaceState(null, '', import.meta.env.BASE_URL)
     if (!('caches' in window)) return
     const cache = await caches.open('shared-images')
     const files: File[] = []
@@ -78,7 +78,7 @@
 
 <div class={['app', { has: store.items.length }]}>
   <header>
-    <img src="/favicon.svg" alt="" width="30" height="30" />
+    <img src="{import.meta.env.BASE_URL}favicon.svg" alt="" width="30" height="30" />
     <h1>CL Image Editor</h1>
     <label class="lang" title={t.language}>
       <span class="sr">{t.language}</span>

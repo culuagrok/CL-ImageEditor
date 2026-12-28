@@ -1,8 +1,8 @@
 // Được nạp vào service worker qua workbox.importScripts.
 // Android gửi ảnh bằng POST; cất tạm vào Cache rồi mở app để app tự lấy ra.
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url)
-  if (event.request.method !== 'POST' || url.pathname !== '/share-target') return
+  const scope = self.registration.scope // có dấu / ở cuối
+  if (event.request.method !== 'POST' || event.request.url !== scope + 'share-target') return
   event.respondWith(
     (async () => {
       const form = await event.request.formData()
@@ -11,12 +11,12 @@ self.addEventListener('fetch', (event) => {
       await Promise.all(
         files.map((f, i) =>
           cache.put(
-            '/shared/' + Date.now() + '-' + String(i).padStart(4, '0'),
+            scope + 'shared/' + Date.now() + '-' + String(i).padStart(4, '0'),
             new Response(f, { headers: { 'content-type': f.type, 'x-name': encodeURIComponent(f.name) } }),
           ),
         ),
       )
-      return Response.redirect('/?shared=1', 303)
+      return Response.redirect(scope + '?shared=1', 303)
     })(),
   )
 })

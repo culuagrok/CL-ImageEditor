@@ -2,7 +2,11 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Thư mục con trên GitHub Pages. Chuyển sang tên miền riêng thì đổi thành '/'.
+const base = '/CL-ImageEditor/'
+
 export default defineConfig({
+  base,
   plugins: [
     svelte(),
     VitePWA({
@@ -13,12 +17,13 @@ export default defineConfig({
         importScripts: ['share-target-sw.js'],
       },
       manifest: {
-        id: '/',
+        id: base,
         name: 'CL Image Editor',
         short_name: 'CL Image',
         description: 'Combine and crop images on your device. Nothing is uploaded.',
         lang: 'en',
-        start_url: '/',
+        start_url: base,
+        scope: base,
         display: 'standalone',
         background_color: '#232322',
         theme_color: '#232322',
@@ -28,7 +33,7 @@ export default defineConfig({
           { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
         share_target: {
-          action: '/share-target',
+          action: base + 'share-target',
           method: 'POST',
           enctype: 'multipart/form-data',
           params: { files: [{ name: 'images', accept: ['image/*'] }] },

@@ -2,6 +2,8 @@
 
 App web (PWA) ghép và cắt ảnh. Ảnh được xử lý ngay trên trình duyệt, không có backend.
 
+Dùng thử: https://culuagrok.github.io/CL-ImageEditor/
+
 Lệnh:
 
     npm install
@@ -19,3 +21,7 @@ Cấu trúc:
 - src/lib/i18n.svelte.ts: chữ giao diện (mặc định English, có Tiếng Việt), thêm ngôn ngữ ở đây
 - src/components/: giao diện
 - public/share-target-sw.js: nhận ảnh từ menu Chia sẻ của Android
+
+Mỗi lần push lên main, GitHub Actions tự chạy test, build và deploy lên GitHub Pages.
+
+Giấy phép: [MIT](LICENSE)
