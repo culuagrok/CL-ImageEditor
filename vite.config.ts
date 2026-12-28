@@ -1,0 +1,39 @@
+import { svelte } from '@sveltejs/vite-plugin-svelte'
+import { defineConfig } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
+
+export default defineConfig({
+  plugins: [
+    svelte(),
+    VitePWA({
+      registerType: 'prompt',
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      workbox: {
+        // Nhận ảnh từ menu Chia sẻ của Android (xem public/share-target-sw.js)
+        importScripts: ['share-target-sw.js'],
+      },
+      manifest: {
+        id: '/',
+        name: 'CL Image Editor',
+        short_name: 'CL Image',
+        description: 'Ghép và cắt ảnh ngay trên máy, không tải ảnh lên mạng.',
+        lang: 'vi',
+        start_url: '/',
+        display: 'standalone',
+        background_color: '#232322',
+        theme_color: '#232322',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+        share_target: {
+          action: '/share-target',
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: { files: [{ name: 'images', accept: ['image/*'] }] },
+        },
+      },
+    }),
+  ],
+})

@@ -1,0 +1,44 @@
+<script lang="ts">
+  import { layout } from '../lib/geometry'
+  import { drawPreview, itemSize, TRANSPARENT } from '../lib/image'
+  import { store } from '../lib/store.svelte'
+  import Icon from './Icon.svelte'
+
+  let canvas: HTMLCanvasElement
+  let wide = $state(false)
+  const size = $derived(layout(store.items.map(itemSize), store.settings))
+  const vertical = $derived(store.settings.direction === 'v')
+
+  $effect(() => {
+    // Đọc hết phần phụ thuộc ngay, còn vẽ thì gộp theo khung hình.
+    const items = store.items.map((it) => ({ ...it, edits: $state.snapshot(it.edits) }))
+    const settings = $state.snapshot(store.settings)
+    const raf = requestAnimationFrame(() => drawPreview(canvas, items, settings))
+    return () => cancelAnimationFrame(raf)
+  })
+</script>
+
+<section aria-label="Xem trước">
+  <div class={['view', { wide, vertical }]}>
+    <canvas bind:this={canvas} class={{ checker: store.settings.bg === TRANSPARENT }}></canvas>
+  </div>
+  <div class="meta">
+    <span>{size.w} × {size.h}</span>
+    <button onclick={() => (wide = !wide)} aria-pressed={wide}>
+      <Icon name={wide ? 'fitAll' : 'fitWidth'} size={18} />{wide ? 'Xem cả ảnh' : 'Phóng to'}
+    </button>
+  </div>
+</section>
+
+<style>
+  section { position: relative; min-height: 0; min-width: 0; background: var(--stage); }
+  .view { position: absolute; inset: 0; display: flex; padding: 14px 14px 52px; }
+  canvas { margin: auto; max-width: 100%; max-height: 100%; box-shadow: 0 2px 16px #0007; }
+  .checker { background: var(--checker) 0 0 / 16px 16px #fff; }
+  .wide { overflow: auto; }
+  .wide canvas { flex: none; }
+  .wide.vertical canvas { width: min(100%, 900px); max-height: none; }
+  .wide:not(.vertical) canvas { height: 100%; max-width: none; }
+  .meta { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: max-content; display: flex; align-items: center; background: #1b1b1aee; border-radius: 99px; padding-left: 14px; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .meta button { display: flex; gap: 6px; align-items: center; min-height: 36px; padding: 0 14px 0 12px; margin-left: 10px; border-left: 1px solid var(--line); }
+</style>

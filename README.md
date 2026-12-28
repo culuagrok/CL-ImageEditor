@@ -1,0 +1,20 @@
+# CL Image Editor
+
+App web (PWA) ghép và cắt ảnh. Ảnh được xử lý ngay trên trình duyệt, không có backend.
+
+Lệnh:
+
+    npm install
+    npm run dev       # chạy thử
+    npm test          # test phần hình học
+    npm run check     # kiểm tra kiểu
+    npm run build     # tạo bản phát hành trong dist/
+    npm run preview   # chạy bản phát hành (có service worker, dùng được offline)
+
+Cấu trúc:
+
+- src/lib/geometry.ts: tính toán crop, bỏ dải, xoay, xếp ảnh, tách file (thuần, có test)
+- src/lib/image.ts: giải mã, vẽ và xuất ảnh bằng Canvas
+- src/lib/store.svelte.ts, db.ts: danh sách ảnh, lưu tạm vào IndexedDB
+- src/components/: giao diện
+- public/share-target-sw.js: nhận ảnh từ menu Chia sẻ của Android
