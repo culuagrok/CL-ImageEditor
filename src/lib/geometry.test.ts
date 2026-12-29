@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  applyTemplate, cropToRatio, fits, flip, keep, layout, noEdits, pieces, planExport, resizeCrop, rotateCW, toSource,
+  applyTemplate, batches, cropToRatio, fits, flip, keep, layout, noEdits, outputGroups, pieces, planExport, resizeCrop, rotateCW, toSource,
   type Edits,
 } from './geometry'
 
@@ -91,6 +91,18 @@ describe('combine', () => {
   })
   it('centers images that keep their size', () => {
     expect(layout(sizes, { direction: 'v', fit: 'none', gap: 0 }).rects[1]).toEqual({ x: 25, y: 200, w: 50, h: 50 })
+  })
+})
+
+describe('separate files', () => {
+  it('joins everything or keeps each image on its own', () => {
+    expect(outputGroups([1, 2, 3], false)).toEqual([[1, 2, 3]])
+    expect(outputGroups([1, 2, 3], true)).toEqual([[1], [2], [3]])
+  })
+  it('batches by count and total size, in order', () => {
+    const files = [4, 4, 4, 20, 1, 1, 1, 1].map((size) => ({ size }))
+    expect(batches(files, 3, 10).map((b) => b.map((f) => f.size))).toEqual([[4, 4], [4], [20], [1, 1, 1], [1]])
+    expect(batches([], 3, 10)).toEqual([])
   })
 })
 

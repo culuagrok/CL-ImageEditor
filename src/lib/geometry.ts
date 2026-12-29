@@ -189,6 +189,26 @@ export function planExport(
   return { layout: full, parts, scale, exceeds: true }
 }
 
+/** One group per output image: everything joined, or each image on its own. */
+export const outputGroups = <T>(list: T[], separate: boolean): T[][] => (separate ? list.map((x) => [x]) : [list])
+
+/** Splits a list into runs that stay within a count and a total size. An oversized entry gets its own run. */
+export function batches<T extends { size: number }>(list: T[], maxCount: number, maxSize: number): T[][] {
+  const out: T[][] = []
+  let sum = 0
+  for (const x of list) {
+    const last = out.at(-1)
+    if (last && last.length < maxCount && sum + x.size <= maxSize) {
+      last.push(x)
+      sum += x.size
+    } else {
+      out.push([x])
+      sum = x.size
+    }
+  }
+  return out
+}
+
 /** Largest crop with the given ratio, as close to the old center as possible. */
 export function cropToRatio(from: Rect, size: Size, ratio: number): Rect {
   const w = Math.max(1, Math.round(Math.min(size.w, size.h * ratio)))

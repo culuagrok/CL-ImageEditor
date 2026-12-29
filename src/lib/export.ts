@@ -1,4 +1,4 @@
-import { planExport, type ExportPlan } from './geometry'
+import { batches, outputGroups, planExport, type ExportPlan, type Limits } from './geometry'
 import { canEncodeWebp, getLimits, itemSize, renderExport, type Format, type Item, type Settings } from './image'
 
 const FORMAT_KEY = 'cl-image-format'
@@ -17,32 +17,46 @@ function stamp() {
   return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds())
 }
 
+/** One plan per output image: a single one when combining, otherwise one for each item. */
+export const planAll = (items: Item[], s: Settings, scale: number, limits: Limits, mode: 'shrink' | 'split') =>
+  outputGroups(items.map(itemSize), s.separate).map((sizes) => planExport(sizes, s, scale, limits, mode))
+
+/** plans must come from planAll with the same items and settings. */
 export async function makeFiles(
-  items: Item[], s: Settings, plan: ExportPlan, format: Format, quality: number, cancelled = () => false,
+  items: Item[], s: Settings, plans: ExportPlan[], format: Format, quality: number, cancelled = () => false,
 ): Promise<File[]> {
-  const blobs = await renderExport(items, s, plan, format, quality / 100, cancelled)
+  const blobs: Blob[] = []
+  for (const [i, group] of outputGroups(items, s.separate).entries()) {
+    if (cancelled()) return []
+    blobs.push(...(await renderExport(group, s, plans[i], format, quality / 100, cancelled)))
+  }
   const name = 'cl-image-' + stamp()
   const ext = format === 'jpeg' ? 'jpg' : format
-  return blobs.map((b, i) => new File([b], name + (blobs.length > 1 ? '-' + (i + 1) : '') + '.' + ext, { type: b.type }))
+  const digits = String(blobs.length).length // keeps the order when sorted by name
+  return blobs.map((b, i) =>
+    new File([b], name + (blobs.length > 1 ? '-' + String(i + 1).padStart(digits, '0') : '') + '.' + ext, { type: b.type }))
 }
 
-/** One full-size file in the last used format, shrunk if the device cannot handle it. */
+/** Full-size files in the last used format, shrunk if the device cannot handle them. */
 export async function quickFiles(items: Item[], s: Settings) {
   const format = savedFormat()
-  const plan = planExport(items.map(itemSize), s, 1, getLimits(format), 'shrink')
-  return { plan, files: await makeFiles(items, s, plan, format, DEFAULT_QUALITY) }
+  const plans = planAll(items, s, 1, getLimits(format), 'shrink')
+  return { plans, files: await makeFiles(items, s, plans, format, DEFAULT_QUALITY) }
 }
 
 export const canShareImages = () =>
   !!navigator.canShare?.({ files: [new File(['x'], 'x.png', { type: 'image/png' })] })
 
+/** Chrome refuses to share more than 10 files or 50 MB at once. */
+export const shareBatches = (files: File[]) => batches(files, 10, 50 * 1024 * 1024)
+
 /** expired: the browser wants a fresh tap because creating the image took too long. */
-export async function shareFiles(files: File[]): Promise<'ok' | 'expired' | 'failed'> {
+export async function shareFiles(files: File[]): Promise<'ok' | 'cancelled' | 'expired' | 'failed'> {
   try {
     await navigator.share({ files })
     return 'ok'
   } catch (e) {
     const { name } = e as Error
-    return name === 'AbortError' ? 'ok' : name === 'NotAllowedError' ? 'expired' : 'failed'
+    return name === 'AbortError' ? 'cancelled' : name === 'NotAllowedError' ? 'expired' : 'failed'
   }
 }

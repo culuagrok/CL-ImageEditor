@@ -1,9 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { DEFAULT_QUALITY, makeFiles, rememberFormat, savedFormat, shareFiles } from '../lib/export'
-  import { planExport } from '../lib/geometry'
+  import { DEFAULT_QUALITY, makeFiles, planAll, rememberFormat, savedFormat, shareBatches, shareFiles } from '../lib/export'
   import { i18n } from '../lib/i18n.svelte'
-  import { canEncodeWebp, getLimits, itemSize, TRANSPARENT, type Format } from '../lib/image'
+  import { canEncodeWebp, getLimits, TRANSPARENT, type Format } from '../lib/image'
   import { store } from '../lib/store.svelte'
   import Icon from './Icon.svelte'
 
@@ -23,24 +22,28 @@
   let files = $state.raw<File[] | null>(null)
   let error = $state('')
 
-  const sizes = $derived(store.items.map(itemSize))
   const limits = $derived(getLimits(format))
-  const plan = $derived(planExport(sizes, store.settings, scale, limits, mode))
-  const splitCount = $derived(planExport(sizes, store.settings, scale, limits, 'split').parts.length)
+  const plans = $derived(planAll(store.items, store.settings, scale, limits, mode))
+  const splitCount = $derived(
+    planAll(store.items, store.settings, scale, limits, 'split').reduce((n, p) => n + p.parts.length, 0))
   const bytes = $derived(files?.reduce((n, f) => n + f.size, 0) ?? 0)
-  const canShare = $derived(!!files && !!navigator.canShare?.({ files }))
+  const toShare = $derived(shareBatches(files ?? []))
+  /** Next batch to share; there is only one unless there are many files. */
+  let batch = $state(0)
+  const canShare = $derived(!!toShare.length && !!navigator.canShare?.({ files: toShare[0] }))
 
   onMount(() => dialog.showModal())
 
   // Build the files whenever an option changes: the real size is known, and they are
   // ready when Share is tapped (iOS refuses to share if the tap was too long ago).
   $effect(() => {
-    const [p, f, q] = [plan, format, quality]
+    const [p, f, q] = [plans, format, quality]
     const settings = $state.snapshot(store.settings)
     const items = store.items.map((it) => ({ ...it, edits: $state.snapshot(it.edits) }))
     rememberFormat(f)
     let stop = false
     files = null
+    batch = 0
     error = ''
     const timer = setTimeout(async () => {
       try {
@@ -73,7 +76,9 @@
   }
 
   async function share() {
-    if (files && (await shareFiles(files)) !== 'ok') error = i18n.t.shareFailed
+    const r = await shareFiles(toShare[batch])
+    if (r === 'ok') batch = (batch + 1) % toShare.length
+    error = r === 'expired' || r === 'failed' ? i18n.t.shareFailed : ''
   }
 </script>
 
@@ -109,7 +114,7 @@
     {#if format === 'jpeg' && store.settings.bg === TRANSPARENT}
       <p class="note">{t.jpgNote}</p>
     {/if}
-    {#if plan.exceeds}
+    {#if plans.some((p) => p.exceeds)}
       <fieldset>
         <legend>{format === 'webp' ? t.tooLargeWebp : t.tooLargeDevice}</legend>
         <label><input type="radio" bind:group={mode} value="shrink" />{t.shrink}</label>
@@ -120,13 +125,14 @@
     <p class="sum" aria-live="polite">
       {#if error}<span class="err">{error}</span>
       {:else if files}
-        {plan.layout.w} × {plan.layout.h}{files.length > 1 ? ', ' + t.fileCount(files.length) : ''} · {human(bytes)}
+        {plans.length > 1 ? t.fileCount(files.length)
+          : plans[0].layout.w + ' × ' + plans[0].layout.h + (files.length > 1 ? ', ' + t.fileCount(files.length) : '')} · {human(bytes)}
       {:else}{t.creating}{/if}
     </p>
 
     <div class="actions">
       {#if canShare}
-        <button class="secondary" onclick={share}><Icon name="share" size={20} />{t.share}</button>
+        <button class="secondary" onclick={share}><Icon name="share" size={20} />{toShare.length > 1 ? t.shareBatch(batch + 1, toShare.length) : t.share}</button>
       {/if}
       <button class="primary" onclick={download} disabled={!files}><Icon name="download" size={20} />{t.download}</button>
     </div>

@@ -17,6 +17,7 @@ The receipt is made up: the bank, names, account numbers and amount are all fict
 - **Combine** images vertically or horizontally, with gap, background color and size matching.
 - **Crop** freely, by aspect ratio or by exact pixels. Rotate and flip.
 - **Cut out** rows or columns from the middle of an image. The remaining parts are joined.
+- **Separate**: keep several images apart, edit them all with one template, then save or share each as its own file.
 - **Templates**: save a crop with its cut-outs and apply it to similar screenshots with one tap.
 - **Export or share** as PNG, JPG or WebP. Images too large for the device can be shrunk or split into several files.
 - **Installable** and works offline. On Android, images can be shared straight into the app.

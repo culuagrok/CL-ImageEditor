@@ -35,9 +35,11 @@ const en = {
   showAll: 'Show all',
   enlarge: 'Enlarge',
 
-  direction: 'Direction',
+  arrange: 'Arrangement',
   vertical: 'Vertical',
   horizontal: 'Horizontal',
+  separate: 'Separate',
+  separateHint: 'One file per image',
   fit: 'Image sizing',
   fitWidest: 'Match widest',
   fitTallest: 'Match tallest',
@@ -83,7 +85,8 @@ const en = {
   save: 'Save',
   templateHint: 'Crop or cut out parts of this image first, then save it as a template to reuse on similar images.',
   templateSaved: (name: string) => 'Saved template ' + name,
-  templateApplied: (name: string, n: number) => 'Applied ' + name + (n === 1 ? '' : ' to ' + n + ' images'),
+  templateApplied: (name: string, n: number, total: number) =>
+    n < total ? 'Only ' + n + '/' + total + ' images fit ' + name : 'Applied ' + name + (n === 1 ? '' : ' to ' + n + ' images'),
   templateMisfit: 'This template doesn’t fit the image',
   manageTemplates: 'Remove templates',
   tools: 'Tools',
@@ -109,6 +112,8 @@ const en = {
   share: 'Share',
   shareFailed: 'Couldn’t share. Try Download instead.',
   shareReady: 'Image ready',
+  shareBatch: (i: number, n: number) => 'Share ' + i + '/' + n,
+  shareRest: (n: number) => n + (n === 1 ? ' image' : ' images') + ' left to share',
   shrunk: (w: number, h: number) => 'Image was shrunk to ' + w + ' × ' + h + ' to fit this device',
   download: 'Download',
 }
@@ -150,9 +155,11 @@ const vi: Messages = {
   showAll: 'Xem cả ảnh',
   enlarge: 'Phóng to',
 
-  direction: 'Hướng ghép',
+  arrange: 'Cách xếp',
   vertical: 'Dọc',
   horizontal: 'Ngang',
+  separate: 'Để riêng',
+  separateHint: 'Mỗi ảnh một file',
   fit: 'Căn cỡ ảnh',
   fitWidest: 'Bằng ảnh rộng nhất',
   fitTallest: 'Bằng ảnh cao nhất',
@@ -198,7 +205,8 @@ const vi: Messages = {
   save: 'Lưu',
   templateHint: 'Cắt khung hoặc bỏ dải trên ảnh này trước, rồi lưu thành mẫu để dùng lại cho các ảnh tương tự.',
   templateSaved: (name) => 'Đã lưu mẫu ' + name,
-  templateApplied: (name, n) => 'Đã áp dụng ' + name + (n === 1 ? '' : ' cho ' + n + ' ảnh'),
+  templateApplied: (name, n, total) =>
+    n < total ? 'Chỉ ' + n + '/' + total + ' ảnh hợp với ' + name : 'Đã áp dụng ' + name + (n === 1 ? '' : ' cho ' + n + ' ảnh'),
   templateMisfit: 'Mẫu này không hợp với ảnh',
   manageTemplates: 'Xoá bớt mẫu',
   tools: 'Công cụ',
@@ -224,6 +232,8 @@ const vi: Messages = {
   share: 'Chia sẻ',
   shareFailed: 'Không chia sẻ được. Bạn thử Tải về nhé.',
   shareReady: 'Ảnh đã sẵn sàng',
+  shareBatch: (i, n) => 'Chia sẻ ' + i + '/' + n,
+  shareRest: (n) => 'Còn ' + n + ' ảnh chưa chia sẻ',
   shrunk: (w, h) => 'Ảnh đã thu nhỏ còn ' + w + ' × ' + h + ' cho vừa máy này',
   download: 'Tải về',
 }

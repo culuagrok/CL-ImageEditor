@@ -13,6 +13,15 @@
     { v: '#000000', label: t.bgBlack },
     { v: TRANSPARENT, label: t.bgTransparent },
   ])
+  const arrangements = $derived([
+    { v: 'v', label: t.vertical }, { v: 'h', label: t.horizontal }, { v: 'separate', label: t.separate },
+  ] as const)
+  const arrangement = $derived(s.separate ? 'separate' : s.direction)
+
+  function arrange(v: typeof arrangement) {
+    s.separate = v === 'separate'
+    s.direction = v === 'h' ? 'h' : 'v'
+  }
   const custom = $derived(!swatches.some((w) => w.v === s.bg))
 </script>
 
@@ -26,10 +35,15 @@
     </div>
     <span class="bglabel">{t.background}</span>
   {:else}
-  <div class="seg" role="group" aria-label={t.direction}>
-    <button class={{ on: s.direction === 'v' }} aria-pressed={s.direction === 'v'} onclick={() => (s.direction = 'v')}>{t.vertical}</button>
-    <button class={{ on: s.direction === 'h' }} aria-pressed={s.direction === 'h'} onclick={() => (s.direction = 'h')}>{t.horizontal}</button>
+  <div class="top">
+  <div class="seg" role="group" aria-label={t.arrange}>
+    {#each arrangements as a (a.v)}
+      <button class={{ on: arrangement === a.v }} aria-pressed={arrangement === a.v} onclick={() => arrange(a.v)}>{a.label}</button>
+    {/each}
   </div>
+  {#if s.separate}
+    <span class="hint">{t.separateHint}</span>
+  {:else}
   <label class="fit">
     <span class="sr">{t.fit}</span>
     <select bind:value={s.fit}>
@@ -38,11 +52,17 @@
       <option value="none">{t.fitNone}</option>
     </select>
   </label>
+  {/if}
+  </div>
+  {#if s.separate}
+    <span class="bglabel">{t.background}</span>
+  {:else}
   <label class="gap">
     <span>{t.gap}</span>
     <input type="range" min="0" max="120" step="2" bind:value={s.gap} />
     <output>{s.gap}px</output>
   </label>
+  {/if}
   {/if}
   <div class="colors" role="group" aria-label={t.background}>
     {#each swatches as w (w.v)}
@@ -57,7 +77,11 @@
 
 <style>
   .bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; padding: 10px 14px; align-items: center; border-bottom: 1px solid var(--line); background: var(--panel); }
-  .seg button { padding: 0 6px; }
+  .top { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+  .seg { flex: none; }
+  .seg button { padding: 0 9px; font-size: 14px; }
+  .fit { flex: 1; min-width: 0; }
+  .hint { flex: 1; min-width: 0; font-size: 13px; line-height: 1.3; color: var(--muted); }
   select { width: 100%; font-size: 14px; padding: 0 4px; }
   .quick { grid-column: 1 / -1; display: flex; gap: 8px; }
   .quick button { flex: 1 1 auto; min-height: 44px; padding: 0 6px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; background: var(--panel-2); font-size: 14px; font-weight: 600; white-space: nowrap; }

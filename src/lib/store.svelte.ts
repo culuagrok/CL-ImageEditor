@@ -6,7 +6,7 @@ import { makePreview, uid, type Item, type Settings } from './image'
 const SETTINGS_KEY = 'cl-image-settings'
 
 function loadSettings(): Settings {
-  const base: Settings = { direction: 'v', fit: 'max', gap: 0, bg: '#ffffff' }
+  const base: Settings = { direction: 'v', fit: 'max', gap: 0, bg: '#ffffff', separate: false }
   try {
     return { ...base, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') }
   } catch {
@@ -31,10 +31,10 @@ class Store {
   #sortedAsc = false
   #saveFailed = false
 
-  notify(text: string, action?: string, run?: () => void) {
+  notify(text: string, action?: string, run?: () => void, ms = action ? 10_000 : 4000) {
     clearTimeout(this.#toastTimer)
     this.toast = { text, action, run }
-    this.#toastTimer = window.setTimeout(() => (this.toast = null), action ? 10_000 : 4000)
+    this.#toastTimer = window.setTimeout(() => (this.toast = null), ms)
   }
 
   add(files: File[]) {

@@ -6,7 +6,7 @@
   import ImageList from './components/ImageList.svelte'
   import Preview from './components/Preview.svelte'
   import SettingsBar from './components/SettingsBar.svelte'
-  import { canShareImages, quickFiles, shareFiles } from './lib/export'
+  import { canShareImages, quickFiles, shareBatches, shareFiles } from './lib/export'
   import { i18n, languages } from './lib/i18n.svelte'
   import TemplateBar from './components/TemplateBar.svelte'
   import type { Item } from './lib/image'
@@ -61,18 +61,23 @@
   let sharing = $state(false)
 
   async function sendOut(files: File[]) {
-    const r = await shareFiles(files)
+    const [now, ...later] = shareBatches(files)
+    const r = await shareFiles(now)
+    const rest = later.flat()
     if (r === 'expired') store.notify(t.shareReady, t.share, () => void sendOut(files))
     else if (r === 'failed') store.notify(t.shareFailed)
+    // Every batch needs its own tap; leave time to come back from the other app.
+    else if (r === 'ok' && rest.length) store.notify(t.shareRest(rest.length), t.share, () => void sendOut(rest), 120_000)
   }
 
   async function quickShare() {
     sharing = true
     try {
       const items = store.items.map((it) => ({ ...it, edits: $state.snapshot(it.edits) }))
-      const { files, plan } = await quickFiles(items, $state.snapshot(store.settings))
+      const { files, plans } = await quickFiles(items, $state.snapshot(store.settings))
       sharing = false
-      if (plan.exceeds) store.notify(t.shrunk(plan.layout.w, plan.layout.h))
+      const shrunk = plans.find((p) => p.exceeds)
+      if (shrunk) store.notify(t.shrunk(shrunk.layout.w, shrunk.layout.h))
       await sendOut(files)
     } catch (e) {
       console.error(e)

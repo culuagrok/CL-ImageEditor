@@ -15,7 +15,11 @@ export interface Item {
   preview: HTMLCanvasElement
 }
 
-export interface Settings extends LayoutSettings { bg: string }
+export interface Settings extends LayoutSettings {
+  bg: string
+  /** Every image becomes its own file instead of being combined. */
+  separate: boolean
+}
 export type Format = 'png' | 'jpeg' | 'webp'
 
 export const TRANSPARENT = 'transparent'
@@ -130,11 +134,11 @@ export function drawThumb(canvas: HTMLCanvasElement, it: Item, max: number) {
   drawEdited(ctx, it.preview, sizeOf(it.preview), it, it.edits, { x: 0, y: 0, w: canvas.width, h: canvas.height })
 }
 
-export function drawPreview(canvas: HTMLCanvasElement, items: Item[], s: Settings) {
+export function drawPreview(canvas: HTMLCanvasElement, items: Item[], s: Settings, maxArea = 6_000_000) {
   const sizes = items.map(itemSize)
   const one = layout(sizes, s)
   if (!one.w || !one.h) return
-  const k = Math.min(1, Math.sqrt(6_000_000 / (one.w * one.h)), 12_000 / Math.max(one.w, one.h))
+  const k = Math.min(1, Math.sqrt(maxArea / (one.w * one.h)), 12_000 / Math.max(one.w, one.h))
   const l = layout(sizes, s, k)
   canvas.width = l.w
   canvas.height = l.h
@@ -185,6 +189,16 @@ export const getLimits = (format: Format): Limits => ({
 
 export const canEncodeWebp = () => makeCanvas(1, 1).canvas.toDataURL('image/webp').startsWith('data:image/webp')
 
+/** Chrome puts off toBlob for up to a second when no frames are being drawn, so keep requesting them. */
+async function encode(canvas: HTMLCanvasElement, format: Format, quality: number) {
+  let raf = 0
+  const tick = () => { raf = requestAnimationFrame(tick) }
+  tick()
+  const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/' + format, quality))
+  cancelAnimationFrame(raf)
+  return blob
+}
+
 export async function renderExport(
   items: Item[], s: Settings, plan: ExportPlan, format: Format, quality: number, cancelled: () => boolean,
 ): Promise<Blob[]> {
@@ -208,7 +222,7 @@ export async function renderExport(
           d.close()
         }
       }
-      const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/' + format, quality))
+      const blob = await encode(canvas, format, quality)
       if (!blob) throw new Error('Image too large to encode')
       if (cancelled()) return []
       out.push(blob)

@@ -54,7 +54,7 @@ class Templates {
       it.edits = next
     }
     if (!before.size) return store.notify(i18n.t.templateMisfit)
-    store.notify(i18n.t.templateApplied(tpl.name, before.size), i18n.t.undo, () => {
+    store.notify(i18n.t.templateApplied(tpl.name, before.size, store.items.length), i18n.t.undo, () => {
       for (const it of store.items) {
         const old = before.get(it.id)
         if (old) it.edits = old
