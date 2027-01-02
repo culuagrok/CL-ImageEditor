@@ -40,7 +40,7 @@ header .primary { min-height: 40px; }
 .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 select, input[type='number'], input[type='text'] { font: inherit; color: inherit; background: var(--stage); border: 1px solid var(--line); border-radius: 8px; min-height: 40px; padding: 0 10px; }
-input[type='range'], input[type='radio'] { accent-color: var(--accent-2); }
+input[type='range'], input[type='radio'], input[type='checkbox'] { accent-color: var(--accent-2); }
 input[type='range'] { height: 32px; }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

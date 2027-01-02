@@ -50,10 +50,17 @@ export const canShareImages = () =>
 /** Chrome refuses to share more than 10 files or 50 MB at once. */
 export const shareBatches = (files: File[]) => batches(files, 10, 50 * 1024 * 1024)
 
+/** Last file first. The numbered names stay in place, so order and names are both reversed. */
+export const reversed = (files: File[]) =>
+  files.map((f, i) => {
+    const from = files[files.length - 1 - i]
+    return new File([from], f.name, { type: from.type })
+  })
+
 /** expired: the browser wants a fresh tap because creating the image took too long. */
-export async function shareFiles(files: File[]): Promise<'ok' | 'cancelled' | 'expired' | 'failed'> {
+export async function shareFiles(files: File[], s: Settings): Promise<'ok' | 'cancelled' | 'expired' | 'failed'> {
   try {
-    await navigator.share({ files })
+    await navigator.share({ files: s.separate && s.reverseShare ? reversed(files) : files })
     return 'ok'
   } catch (e) {
     const { name } = e as Error

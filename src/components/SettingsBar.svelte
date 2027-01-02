@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { canShareImages } from '../lib/export'
   import { i18n } from '../lib/i18n.svelte'
   import { TRANSPARENT } from '../lib/image'
   import { store } from '../lib/store.svelte'
@@ -6,6 +7,7 @@
 
   let { onquick }: { onquick: (start: 'crop' | 'row' | 'col') => void } = $props()
 
+  const shareable = canShareImages()
   const s = $derived(store.settings)
   const t = $derived(i18n.t)
   const swatches = $derived([
@@ -55,6 +57,9 @@
   {/if}
   </div>
   {#if s.separate}
+    {#if shareable}
+      <label class="reverse"><input type="checkbox" bind:checked={s.reverseShare} />{t.reverseShare}</label>
+    {/if}
     <span class="bglabel">{t.background}</span>
   {:else}
   <label class="gap">
@@ -85,6 +90,7 @@
   select { width: 100%; font-size: 14px; padding: 0 4px; }
   .quick { grid-column: 1 / -1; display: flex; gap: 8px; }
   .quick button { flex: 1 1 auto; min-height: 44px; padding: 0 6px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; background: var(--panel-2); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .reverse { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; cursor: pointer; }
   .bglabel { font-size: 14px; }
   .gap { display: flex; align-items: center; gap: 8px; font-size: 14px; min-width: 0; }
   .gap input { flex: 1; min-width: 0; }

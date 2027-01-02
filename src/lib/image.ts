@@ -19,6 +19,8 @@ export interface Settings extends LayoutSettings {
   bg: string
   /** Every image becomes its own file instead of being combined. */
   separate: boolean
+  /** Share separate files last to first, for apps such as Zalo that show them backwards. */
+  reverseShare: boolean
 }
 export type Format = 'png' | 'jpeg' | 'webp'
 

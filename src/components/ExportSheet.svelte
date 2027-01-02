@@ -76,7 +76,7 @@
   }
 
   async function share() {
-    const r = await shareFiles(toShare[batch])
+    const r = await shareFiles(toShare[batch], store.settings)
     if (r === 'ok') batch = (batch + 1) % toShare.length
     error = r === 'expired' || r === 'failed' ? i18n.t.shareFailed : ''
   }

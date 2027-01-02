@@ -62,7 +62,7 @@
 
   async function sendOut(files: File[]) {
     const [now, ...later] = shareBatches(files)
-    const r = await shareFiles(now)
+    const r = await shareFiles(now, store.settings)
     const rest = later.flat()
     if (r === 'expired') store.notify(t.shareReady, t.share, () => void sendOut(files))
     else if (r === 'failed') store.notify(t.shareFailed)

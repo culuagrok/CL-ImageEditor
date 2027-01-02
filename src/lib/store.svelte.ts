@@ -6,7 +6,7 @@ import { makePreview, uid, type Item, type Settings } from './image'
 const SETTINGS_KEY = 'cl-image-settings'
 
 function loadSettings(): Settings {
-  const base: Settings = { direction: 'v', fit: 'max', gap: 0, bg: '#ffffff', separate: false }
+  const base: Settings = { direction: 'v', fit: 'max', gap: 0, bg: '#ffffff', separate: false, reverseShare: false }
   try {
     return { ...base, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') }
   } catch {
